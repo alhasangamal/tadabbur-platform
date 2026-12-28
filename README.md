@@ -1,114 +1,322 @@
-<div align="center">
-  <img src="tadabbur-ui/public/logo.png" width="150" height="150" alt="Tadabbur Logo" />
-  <br>
-  <h1>✨ منصة تدبر القرآنية | Tadabbur Platform</h1>
-  <p align="center">
-    <b>مشروع تقني متكامل يجمع بين روحانية النص القرآني وأحدث تقنيات الويب والذكاء الاصطناعي.</b>
-  </p>
+<div align="center" dir="rtl">
 
-  <p align="center">
-    <img src="https://img.shields.io/badge/React-19.2-blue?style=for-the-badge&logo=react" alt="React" />
-    <img src="https://img.shields.io/badge/Neo4j-GraphDB-green?style=for-the-badge&logo=neo4j" alt="Neo4j" />
-    <img src="https://img.shields.io/badge/FastAPI-0.100+-05998b?style=for-the-badge&logo=fastapi" alt="FastAPI" />
-    <img src="https://img.shields.io/badge/Premium-Design-ffd700?style=for-the-badge" alt="Premium Design" />
-  </p>
+<img src="tadabbur-ui/public/logo.png" width="130" alt="شعار منصة تدبر" />
 
-  <p align="center">
-    <a href="#-المميزات-الرئيسية">المميزات</a> •
-    <a href="#-الارتقاء-التقني-Premium-Elevation">التطوير الحديث</a> •
-    <a href="#-التقنيات-المستخدمة">التقنيات</a> •
-    <a href="#-المطور">المطور</a>
-  </p>
+# منصة تدبر القرآن
+
+### ﴿ كِتَابٌ أَنزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِّيَدَّبَّرُوا آيَاتِهِ ﴾
+
+اقرأ السورة، واعرف محاورها، وتتبّع ما يربط آياتها بالأنبياء والأماكن والأحداث.
+
+### [افتح الموقع: tadabbur-platform.vercel.app](https://tadabbur-platform.vercel.app)
+
+![React](https://img.shields.io/badge/React_19-0b5d45?logo=react&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0b5d45?logo=tailwindcss&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0b5d45?logo=fastapi&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-0b5d45?logo=postgresql&logoColor=white) ![Neo4j](https://img.shields.io/badge/Neo4j-0b5d45?logo=neo4j&logoColor=white) ![PWA](https://img.shields.io/badge/PWA-c9a227?logo=pwa&logoColor=white) ![Android](https://img.shields.io/badge/Android-c9a227?logo=android&logoColor=white)
+
+[جولة مصورة](#جولة-مصورة) · [تطبيق أندرويد](#تطبيق-أندرويد) · [الأقسام](#أقسام-المنصة) · [كيف تعمل](#كيف-تعمل-المنصة) · [التشغيل](#التشغيل-على-جهازك) · [المصادر](#المصادر) · [English](#in-english)
+
+<br />
+
+<img src="docs/screenshots/home.webp" width="900" alt="الصفحة الرئيسية لمنصة تدبر" />
+
 </div>
 
----
+<br />
 
-## 🌟 نبذة عن المشروع
-**تدبر** هي منصة ذكية مصممة لتكون رفيقك في رحلة فهم وتدبر كتاب الله. تهدف المنصة إلى تحويل النص القرآني من نصوص خطية إلى **شبكة معرفية مترابطة**، مما يسمح للمتدبر برؤية الروابط الخفية بين السور والمواضيع والمفاهيم باستخدام تقنيات علم البيانات وقواعد البيانات الرسومية.
+<div align="center" dir="rtl">
 
----
+| 114 | 6236 | 932 | 233 | 1506 |
+|:---:|:---:|:---:|:---:|:---:|
+| سورة | آية | محورًا موضوعيًا | عنصرًا في الشبكة | علاقة بينها |
 
-## 🚀 المميزات الرئيسية
+</div>
 
-- **🧠 الرسم البياني للمفاهيم (Knowledge Graph):** تصور تفاعلي ثلاثي الأبعاد للروابط الموضوعية بين السور والمواضيع.
-- **🎧 المشغل الصوتي العالمي المستمر (Persistent Audio Player):** مشغل صوتي ذكي يستمر في العمل أثناء التنقل بين صفحات الموقع دون انقطاع، مع إمكانية التصغير إلى زر عائم أو التوسيع للتحكم الكامل.
-- **🎙️ خدمة الصوت والتفسير الصوتي (MP3Quran Integration):** بث مباشر للتلاوات بصوت أشهر القراء مع دعم تصفية الروايات والترجمات، بالإضافة إلى قسم خاص بالـ "التفسير الصوتي" المباشر لمختلف كتب التفسير.
-- **🕌 قسم حصن المسلم (Hisn Al-Muslim):** مكتبة أذكار وأدعية متكاملة ومصنفة بذكاء، تدعم محرك بحث لحظي، وعداد رقمي تفاعلي لحساب التكرار، بالإضافة للبث الصوتي المباشر للأذكار.
-- **📖 مصحف التجويد التفاعلي (Interactive Tajweed):** قراءة ميسرة مع تلوين أحرف التجويد ديناميكياً وعرض الأحكام والقواعد بشكل تفاعلي عند تمرير مؤشر الفأرة (Hover)، مع تحسينات فائقة للأداء لمنع أي بطء في العرض.
-- **⚡ أداء فائق (Virtualization):** معالجة وعرض البيانات الضخمة بسلاسة تامة حتى مع مئات المراجع.
-- **🖼️ مشاركة جمالية:** إمكانية تحويل الآيات والأدعية إلى بطاقات دعوية مصممة بأناقة للمشاركة على وسائل التواصل.
-- **🔍 بحث ذكي ولحظي:** محرك بحث متقدم يغطي النصوص، المقاصد، والتخصصات العلمية للآيات.
-- **📱 PWA (تطبيق ويب تقدمي):** إمكانية تثبيت المنصة على الهاتف والوصول إليها كأنها تطبيق أصلي.
+<div dir="rtl">
 
----
+## الفكرة
 
-## 📈 الارتقاء التقني (Premium Elevation)
-تم ترقية المنصة مؤخراً لتصل إلى مستوى عالمي من الجودة التقنية:
+نقرأ القرآن عادةً آية بعد آية، فيسهل أن تفوتنا الروابط بين السور والقصص والأحكام. منصة تدبر تعرض هذه الروابط أمامك: لكل سورة محاورها وآيات كل محور، ولكل نبي أو مكان أو حدث علاقاته والآيات التي ذُكر فيها.
 
-> [!IMPORTANT]
-> **التحديثات الأخيرة:**
-> - **Visual Excellence & Glassmorphism:** اعتماد واجهة مستخدم فائقة الجمال بتصميم زجاجي (Glassmorphism) وتفاعلات حركية متسقة ومريحة للعين مع دعم كامل للـ RTL والتنسيق العربي الفاخر.
-> - **Persistent Global Audio State:** تطوير سياق React Context مخصص لإدارة تشغيل الصوت وضمان ثبات البث أثناء تصفح الصفحات والمحاور المختلفة.
-> - **Unified Modular Architecture:** إعادة هيكلة الصفحات الكبيرة وتفكيكها إلى مكونات أصغر قابلة لإعادة الاستخدام (مثل `MushafReadingSection`, `TafsirSection`, `TopicsSection`, `AudioTafsirSection`).
-> - **60FPS Optimization:** تطبيق تقنيات الـ Virtualization وتحسين معالجة أحرف التجويد التفاعلية لضمان انسيابية الحركة واستقرار الأداء.
-> - **Search Engine Authority:** دمج بيانات JSON-LD المنظمة لتحسين ظهور المنصة في نتائج البحث العالمية.
-> - **Advanced Caching:** استخدام `TanStack Query` لإدارة البيانات وتوفير تجربة خالية من الـ Loading.
+المنصة مجانية، وتعمل على الهاتف والحاسوب، وهي صدقة جارية.
 
----
+## جولة مصورة
 
-## 🛠️ التقنيات المستخدمة
+### خريطة السور
 
-### 🎨 Frontend Ecosystem
-- **React 19 & Vite:** أساس التطبيق لسرعة الاستجابة.
-- **Framer Motion:** للحركات السينمائية والانتقالات الانسيابية.
-- **Tailwind CSS:** تصميم عصري متجاوب بالكامل.
-- **Recharts & Force-Graph:** لتصور البيانات والرسوم البيانية.
+السور كلها في دائرة واحدة. كل شعاع سورة، وطوله بعدد آياتها، ولونه يفرّق بين المكي والمدني. مرّر عليه لتتعرّف على السورة ثم افتحها.
 
-### ⚙️ Backend & Data
-- **FastAPI (Python):** محرك المعالجة والـ API.
-- **Neo4j:** العقل المدبر لتخزين الروابط المعرفية (Graph Knowledge).
-- **PostgreSQL:** المستودع الآمن للنصوص والتفاسير.
-- **Playwright Pipelines:** سكربتات متطورة لسحب وتحليل البيانات من المصادر الموثوقة.
+</div>
 
----
+<div align="center"><img src="docs/screenshots/surah-map.webp" width="820" alt="خريطة السور: دائرة من 114 شعاعًا" /></div>
 
-## 💻 كيفية التشغيل
+<div dir="rtl">
+
+### شبكة العلاقات
+
+233 عنصرًا من الأنبياء والأشخاص والأماكن والأقوام والأحداث، تربطها 1506 علاقات. اختر عنصرًا لترى علاقاته، وافتح أي علاقة لتقرأ آياتها.
+
+</div>
+
+<div align="center"><img src="docs/screenshots/graph.webp" width="820" alt="شبكة العلاقات بين الأنبياء والأماكن والأحداث" /></div>
+
+<div dir="rtl">
+
+### صفحة السورة
+
+القراءة والاستماع والتفسير والمحاور في مكان واحد، مع سبب تسمية السورة.
+
+</div>
+
+<div align="center"><img src="docs/screenshots/surah.webp" width="820" alt="صفحة سورة الكهف" /></div>
+
+<div dir="rtl">
+
+### بحث واحد لكل شيء
+
+اضغط <kbd>Ctrl</kbd> + <kbd>K</kbd> من أي صفحة، وابحث في السور والقصص والأدعية وباقي الأقسام.
+
+</div>
+
+<div align="center"><img src="docs/screenshots/search.webp" width="820" alt="نتائج البحث عن يوسف" /></div>
+
+<div dir="rtl">
+
+### على الهاتف
+
+</div>
+
+<div align="center">
+<img src="docs/screenshots/mobile-home.webp" width="250" alt="الرئيسية على الهاتف" />
+&nbsp;
+<img src="docs/screenshots/mobile-mushaf.webp" width="250" alt="قراءة سورة يس على الهاتف" />
+&nbsp;
+<img src="docs/screenshots/mobile-duas.webp" width="250" alt="الأدعية القرآنية في الوضع الليلي" />
+</div>
+
+<div dir="rtl">
+
+## تطبيق أندرويد
+
+المنصة نفسها في تطبيق للهاتف، حجمه أقل من 5 ميجابايت، ويعمل على أندرويد 7 أو أحدث.
+
+</div>
+
+<div align="center">
+<img src="docs/screenshots/app-start.webp" width="250" alt="شاشة بداية التطبيق" />
+&nbsp;
+<img src="docs/screenshots/app-sections.webp" width="250" alt="كل الأقسام في لوحة تنزلق من أسفل الشاشة" />
+&nbsp;
+<img src="docs/screenshots/app-sheet.webp" width="250" alt="تفاصيل حوار قرآني في الوضع الليلي" />
+</div>
+
+<div dir="rtl">
+
+| الميزة | في التطبيق |
+|:---|:---|
+| **دون إنترنت** | السور ومحاورها والأقسام الموضوعية وشبكة العلاقات محفوظة داخل التطبيق |
+| **لوحات سفلية** | التفاصيل والأقسام والمشاركة تظهر من أسفل الشاشة، وتُغلق بالسحب أو بزر الرجوع |
+| **حفظ فوري** | المحفوظات تتغير لحظة الضغط، ويمكنك التراجع عن الحذف |
+| **استجابة اللمس** | اهتزاز خفيف وحركة مرنة مع الأزرار |
+| **تحميل هادئ** | هيكل الصفحة يظهر مكان المحتوى حتى يصل |
+| **مشاركة مباشرة** | أرسل البطاقة صورةً إلى أي تطبيق على هاتفك |
+
+يحتاج نص المصحف والتفاسير والتلاوات وحصن المسلم إلى الإنترنت. والتطبيق غير متاح على Google Play حتى الآن.
+
+## ماذا تجد فيها
+
+| الميزة | ما تقدمه |
+|:---|:---|
+| **القراءة** | نص عثماني، مع تلوين أحكام التجويد وشرح كل لون |
+| **الاستماع** | تلاوات لقراء وروايات متعددة، تستمر وأنت تتنقل بين الصفحات |
+| **التفسير** | سبعة تفاسير: ابن كثير، والطبري، والقرطبي، والبغوي، والسعدي، والوسيط، والميسر، مع تفسير صوتي |
+| **المحاور** | تقسيم كل سورة إلى موضوعاتها، مع آيات كل موضوع |
+| **المتابعة** | ترجع إلى آخر سورة فتحتها، وتنتقل للسابقة والتالية |
+| **دعاء اليوم** | دعاء من القرآن في الصفحة الرئيسية |
+| **المحفوظات** | احفظ ما يهمك وارجع إليه لاحقًا |
+| **المشاركة** | حوّل النص إلى بطاقة مصممة جاهزة للنشر |
+| **الراحة** | وضع ليلي، وتثبيت كتطبيق، وعرض ما سبق فتحه من السور ومحاورها دون إنترنت |
+
+## أقسام المنصة
+
+| المجموعة | الأقسام |
+|:---|:---|
+| **الأحكام** | [آيات الأحكام](https://tadabbur-platform.vercel.app/ahkam) · [الناسخ والمنسوخ](https://tadabbur-platform.vercel.app/nasikh) · [التشريعات](https://tadabbur-platform.vercel.app/tashriaat) |
+| **البلاغة** | [الأمثال](https://tadabbur-platform.vercel.app/amthal) · [المتشابهات والروابط](https://tadabbur-platform.vercel.app/mutash) · [الثنائيات](https://tadabbur-platform.vercel.app/contrasts) · [الفواصل](https://tadabbur-platform.vercel.app/endings) |
+| **القصص** | [القصص](https://tadabbur-platform.vercel.app/stories) · [الشخصيات](https://tadabbur-platform.vercel.app/characters) · [الحوارات](https://tadabbur-platform.vercel.app/dialogues) |
+| **العلوم** | [الآيات الكونية](https://tadabbur-platform.vercel.app/cosmic) · [أقسام الله](https://tadabbur-platform.vercel.app/aqsam) · [الأرقام](https://tadabbur-platform.vercel.app/arqam) · [أسباب النزول](https://tadabbur-platform.vercel.app/asbab) |
+| **العبادات** | [الأدعية القرآنية](https://tadabbur-platform.vercel.app/duas) · [أسماء الله الحسنى](https://tadabbur-platform.vercel.app/asma) · [حصن المسلم](https://tadabbur-platform.vercel.app/hisnmuslim) |
+
+## كيف تعمل المنصة
+
+البيانات الثابتة تُنشر مع الموقع نفسه، فتفتح الصفحات دون انتظار أي سيرفر. ولا يحتاج الموقع إلى الـ API إلا لنموذج التواصل.
+
+</div>
+
+```mermaid
+flowchart LR
+    DB[("PostgreSQL<br/>السور والآيات والمحاور")] --> EX["export_static.py"]
+    CSV[("Neo4j / CSV<br/>شبكة العلاقات")] --> EX
+    EX --> FILES["public/data<br/>JSON"]
+    FILES --> UI["الواجهة<br/>React · Vercel"]
+    EXT["Quran.com · MP3Quran<br/>المصحف والتفسير والتلاوات"] --> UI
+    UI -->|"نموذج التواصل"| API["الخلفية<br/>FastAPI · Render"]
+```
+
+<div dir="rtl">
+
+| الجزء | التقنيات |
+|:---|:---|
+| **الواجهة** | React 19، وReact Router، وTanStack Query، وTailwind CSS، وFramer Motion، وreact-force-graph |
+| **تطبيق أندرويد** | Capacitor، مع إضافة Java صغيرة للاهتزاز والمشاركة وألوان شريط الحالة |
+| **الخلفية** | FastAPI، وPostgreSQL، وNeo4j (اختياري، وبديله ملفات CSV) |
+| **جمع البيانات** | سكربتات Python مع Playwright |
+| **النشر** | Vercel للواجهة، وRender للـ API |
+
+### خريطة الملفات
+
+</div>
+
+```text
+tadabbur-platform
+├── tadabbur-ui                 React app
+│   ├── public/data             surahs, topics and graph as JSON
+│   ├── scripts                 search index builder
+│   └── src
+│       ├── pages               one file per page
+│       ├── components          home, surah, graph, search, audio, motion
+│       ├── data                content of the study sections
+│       ├── native.js           what the pages ask of the Android app
+│       └── navigation.js       sections shown in the menus and search
+├── tadabbur-data
+│   ├── Scripts                 API (main.py) and export_static.py
+│   ├── data                    raw data and import scripts
+│   └── tests                   API tests
+├── docs/screenshots
+└── tadabbur_backup.sql         database backup
+```
+
+<div dir="rtl">
+
+## التشغيل على جهازك
+
+### الواجهة فقط
+
+تكفي لتصفح الموقع كاملًا، لأن البيانات مرفقة معه. تحتاج إلى Node.js 20 أو أحدث.
+
+</div>
 
 ```bash
-# تشغيل الواجهة الأمامية
-cd tadabbur-ui
+git clone https://github.com/alhasangamal/tadabbur-platform.git
+cd tadabbur-platform/tadabbur-ui
 npm install
 npm start
+```
 
-# تشغيل الواجهة الخلفية
-cd tadabbur-data/Scripts
+<div dir="rtl">
+
+ثم افتح `http://localhost:3000`.
+
+### بناء تطبيق أندرويد
+
+مشروع أندرويد (`tadabbur-ui/android` و`capacitor.config.json`) محفوظ خارج المستودع حاليًا، فلا يكفي نسخ المستودع لبناء التطبيق. إذا كان المشروع لديك، فأنت بحاجة إلى JDK 21 وAndroid SDK 36:
+
+</div>
+
+```bash
+cd tadabbur-ui
+npm run build
+npx cap copy android
+cd android
+./gradlew assembleRelease    # app/build/outputs/apk/release/app-release.apk
+```
+
+<div dir="rtl">
+
+### الخلفية وقاعدة البيانات
+
+تحتاجها إذا أردت تعديل البيانات أو تجربة نموذج التواصل. المطلوب Python 3.11 وPostgreSQL 18.
+
+</div>
+
+```bash
+# from the project root
+createdb tadabbur
+psql -d tadabbur -f tadabbur_backup.sql
+
+cd tadabbur-data
+pip install -r requirements.txt
+cp .env.example .env        # then fill in DATABASE_URL
+
+cd Scripts
 uvicorn main:app --reload
 ```
 
-بيانات السور والمحاور والشبكة منشورة مع الموقع في `tadabbur-ui/public/data`، فلا تنتظر الصفحات السيرفر.
-بعد أي تعديل في قاعدة البيانات أعد توليدها ثم ارفعها:
+<div dir="rtl">
+
+لتستخدم الواجهة الـ API المحلي، أضف `REACT_APP_API_URL=http://localhost:8000` إلى ملف `tadabbur-ui/.env.local`. إعدادات Neo4j والبريد اختيارية، وتجدها في [ملف الإعدادات النموذجي](tadabbur-data/.env.example).
+
+### بعد تعديل البيانات
+
+التعديل في قاعدة البيانات لا يظهر في الموقع وحده. أعد توليد الملفات ثم ارفعها:
+
+</div>
 
 ```bash
 cd tadabbur-data/Scripts
 python export_static.py
 ```
 
----
+<div dir="rtl">
 
-## 🤝 المطور
-**الحسن جمال (Alhassan Gamal)**  
-عالم بيانات وخبير في الذكاء الاصطناعي، يجمع بين التقنية وخدمة القرآن الكريم.
+### الاختبارات
 
-<p align="center">
-  <a href="https://github.com/alhasangamal">
-    <img src="https://img.shields.io/badge/GitHub-Profile-181717?style=flat-square&logo=github" alt="GitHub" />
-  </a>
-  <a href="https://www.linkedin.com/in/alhasan-gamal-480473173/">
-    <img src="https://img.shields.io/badge/LinkedIn-Profile-0A66C2?style=flat-square&logo=linkedin" alt="LinkedIn" />
-  </a>
-</p>
+</div>
 
----
-<p align="center">
-  <i>"كِتَابٌ أَنزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِّيَدَّبَّرُوا آيَاتِهِ وَلِيَتَذَكَّرَ أُولُو الْأَلْبَابِ"</i>
-</p>
+```bash
+cd tadabbur-ui && npm test
+cd tadabbur-data && python -m unittest discover tests
+```
+
+<div dir="rtl">
+
+## المصادر
+
+- [i-quran.com](https://i-quran.com): محتوى المحاور والأقسام الموضوعية
+- [Tanzil](https://tanzil.net): نص القرآن الكريم
+- [Quran.com API](https://api-docs.quran.com): المصحف والتجويد والتفاسير
+- [MP3Quran](https://www.mp3quran.net): التلاوات والتفسير الصوتي
+- [Quranic Arabic Corpus](https://corpus.quran.com): بيانات الكلمات والجذور
+- [Adhkar-json](https://github.com/rn0x/Adhkar-json): أذكار حصن المسلم
+
+جزى الله القائمين عليها خيرًا.
+
+## شارك في التحسين
+
+وجدت خطأ في آية أو معلومة؟ أبلغنا من [صفحة التواصل](https://tadabbur-platform.vercel.app/about) أو [افتح بلاغًا](https://github.com/alhasangamal/tadabbur-platform/issues). تصحيح المحتوى له الأولوية دائمًا.
+
+</div>
+
+## In English
+
+**Tadabbur** is a free Arabic platform for reflecting on the Quran. It breaks all 114 surahs into 932 topics, maps 1,506 relations between 233 prophets, people, places and events, and adds 17 study sections, tajweed-coloured reading, seven tafsirs and audio recitation. The React site ships its own data, so it runs without a backend, and the same code powers an Android app built with Capacitor:
+
+```bash
+cd tadabbur-ui && npm install && npm start
+```
+
+<br />
+
+<div align="center" dir="rtl">
+
+### المطور
+
+**الحسن جمال** · Alhassan Gamal
+
+[GitHub](https://github.com/alhasangamal) · [LinkedIn](https://www.linkedin.com/in/alhasan-gamal-480473173/) · [الموقع الشخصي](https://alhassanprortfolio.netlify.app/)
+
+<br />
+
+هذا العمل خالص لوجه الله تعالى، وصدقة جارية.
+
+إن نفعك المشروع فادعُ لنا، وضع له نجمة ليصل إلى غيرك.
+
+</div>
