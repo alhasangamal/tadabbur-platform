@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { loadGraph, loadSurahs } from '../utils/siteData';
+import { syncSystemBars } from '../native';
 
 const QuranDataContext = createContext();
 
@@ -100,6 +101,7 @@ export const QuranDataProvider = ({ children }) => {
     if (theme === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
     localStorage.setItem('theme', theme);
+    syncSystemBars(theme);
   }, [theme]);
 
   useEffect(() => {

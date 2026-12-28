@@ -4,8 +4,9 @@ import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 import { 
   Sun, Moon, Shield, BookOpen, Heart, Sparkles, 
-  X, Copy, Pause, Check, Home, CloudRain, Briefcase, Volume2, Search, Loader
+  X, Copy, Pause, Check, Home, CloudRain, Briefcase, Volume2, Search
 } from 'lucide-react';
+import { PageSkeleton } from '../components/common/Skeleton';
 import toast from 'react-hot-toast';
 
 const BASE_AUDIO_URL = "https://raw.githubusercontent.com/rn0x/Adhkar-json/main";
@@ -192,10 +193,7 @@ const HisnMuslimPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center space-y-6">
-        <Loader className="w-12 h-12 text-emerald-600 animate-spin" />
-        <div className="text-xl font-bold text-emerald-800 animate-pulse">جاري تحميل حصن المسلم...</div>
-      </div>
+      <PageSkeleton label="جاري تحميل حصن المسلم..." />
     );
   }
 

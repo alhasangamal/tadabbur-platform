@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import { Play, Pause, Loader2, AlertCircle, Volume2, X, Minimize2 } from "lucide-react";
+import { PlayerSkeleton } from './common/Skeleton';
+import { Play, Pause, AlertCircle, Volume2, X, Minimize2 } from "lucide-react";
 
 const API_URL = "https://www.mp3quran.net/api/v3/reciters?language=ar";
 
@@ -145,10 +146,7 @@ export default function QuranAudioPlayer({ surahNumber, surahName, onClose, onMi
 
   if (loading) {
     return (
-      <div className="w-full bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center justify-center min-h-[200px]" dir="rtl">
-        <Loader2 className="w-8 h-8 text-emerald-500 animate-spin mb-4" />
-        <p className="text-gray-500 font-medium">جاري جلب القراء والروايات...</p>
-      </div>
+      <PlayerSkeleton label="جاري جلب القراء والروايات..." />
     );
   }
 

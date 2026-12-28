@@ -10,6 +10,7 @@ import asmaData from '../data/asma_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const AsmaPage = () => {
@@ -109,22 +110,11 @@ const AsmaPage = () => {
       {/* Detail Overlay */}
       <AnimatePresence>
         {selectedName && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
+          <Sheet
+            onClose={() => setSelectedName(null)}
+            backdropClassName="bg-emerald-950/80 backdrop-blur-xl"
+            className="max-w-6xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-950 rounded-t-[2rem] md:rounded-[4rem] border border-gold-500/20 shadow-2xl"
           >
-            <motion.div 
-              className="absolute inset-0 bg-emerald-950/80 backdrop-blur-xl"
-              onClick={() => setSelectedName(null)}
-            />
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0, y: 100 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 100, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-6xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-950 rounded-[4rem] shadow-full overflow-hidden flex flex-col border border-gold-500/20"
-            >
               {/* Modal Header */}
               <div className="p-10 md:p-14 flex flex-col md:flex-row justify-between items-center border-b border-emerald-100 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-md relative z-10 gap-8">
                 <div className="text-center md:text-right w-full md:w-auto">
@@ -204,7 +194,7 @@ const AsmaPage = () => {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-10 bg-emerald-900/5 dark:bg-emerald-950/20 flex justify-center border-t border-emerald-100 dark:border-gray-800 relative z-10">
+              <div className="p-10 bg-emerald-900/5 dark:bg-emerald-950/20 hidden md:flex justify-center border-t border-emerald-100 dark:border-gray-800 relative z-10">
                 <button 
                   onClick={() => setSelectedName(null)}
                   className="px-20 py-5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-full font-black shadow-3xl shadow-emerald-500/20 transition-all hover:scale-105"
@@ -212,8 +202,7 @@ const AsmaPage = () => {
                   سبحانك ربي
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
     </div>

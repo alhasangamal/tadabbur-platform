@@ -2,7 +2,8 @@ import React, { useState, useMemo, startTransition } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
-import { Loader2, BookOpenCheck, Palette, Eye, EyeOff, X } from "lucide-react";
+import { VersesSkeleton } from '../common/Skeleton';
+import { BookOpenCheck, Palette, Eye, EyeOff, X } from "lucide-react";
 
 // Tajweed rules legend data
 const TAJWEED_RULES = [
@@ -176,13 +177,7 @@ export default function MushafReadingSection({
             style={{ direction: 'rtl' }}
           >
             {surahVersesLoading ? (
-              <div className="flex flex-col items-center justify-center py-20 gap-4">
-                <div className="relative">
-                  <div className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30 w-16 h-16" />
-                  <Loader2 className="w-12 h-12 text-emerald-500 animate-spin relative" />
-                </div>
-                <p className="text-gray-500 dark:text-gray-400 font-medium mt-4">جاري تحميل الآيات...</p>
-              </div>
+              <VersesSkeleton />
             ) : !surahVersesLoaded ? (
               <div className="text-center py-16 text-gray-400 dark:text-gray-500">
                 لا توجد آيات متاحة حالياً.

@@ -496,7 +496,7 @@ export default function GraphPage() {
   }
 
   return (
-    <div style={{ width:'100%', height:'calc(100vh - 80px)', position:'relative', overflow:'hidden', background: isLight ? '#f8f6f1' : '#0f172a' }}>
+    <div style={{ width:'100%', height:'calc(100dvh - 80px - var(--safe-top) - var(--safe-bottom))', position:'relative', overflow:'hidden', background: isLight ? '#f8f6f1' : '#0f172a' }}>
 
       {/* ─── Search Bar (top right) ─── */}
       <div style={{ position:'absolute', top:12, right:12, zIndex:50, width:256 }}>

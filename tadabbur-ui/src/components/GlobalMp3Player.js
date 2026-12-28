@@ -1,5 +1,6 @@
 import React from 'react';
 import { useMp3Quran } from '../context/Mp3QuranContext';
+import { SPRING } from './motion';
 import QuranAudioPlayer from './QuranAudioPlayer';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Headphones, Maximize2, X } from 'lucide-react';
@@ -51,11 +52,11 @@ export default function GlobalMp3Player() {
               opacity: mp3PlayerState.isMinimized ? 0 : 1 
             }}
             exit={{ y: 100, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className={`fixed bottom-14 md:bottom-0 left-0 right-0 z-[90] p-4 md:p-6 flex justify-center pointer-events-none`}
+            transition={SPRING.sheet}
+            className={`fixed bottom-[calc(3.5rem+var(--safe-bottom))] md:bottom-[var(--safe-bottom)] left-0 right-0 z-[90] px-4 py-3 md:p-6 flex justify-center pointer-events-none`}
           >
             <div 
-              className={`w-full max-w-4xl shadow-2xl rounded-2xl overflow-hidden border border-emerald-500/20 pointer-events-auto ${mp3PlayerState.isMinimized ? 'invisible' : 'visible'}`}
+              className={`w-full max-w-4xl shadow-2xl rounded-2xl max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-5.5rem)] overflow-y-auto overscroll-contain border border-emerald-500/20 pointer-events-auto ${mp3PlayerState.isMinimized ? 'invisible' : 'visible'}`}
             >
               <QuranAudioPlayer 
                 surahNumber={mp3PlayerState.surahNumber}

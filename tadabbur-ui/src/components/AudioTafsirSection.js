@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Loader2, Play, Pause, AlertCircle, Volume2, BookOpen, Music, ChevronDown } from 'lucide-react';
+import { PlayerSkeleton } from './common/Skeleton';
+import { Play, Pause, AlertCircle, Volume2, BookOpen, Music, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function AudioTafsirSection({ initialSuraId = null }) {
@@ -206,10 +207,8 @@ export default function AudioTafsirSection({ initialSuraId = null }) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="flex items-center justify-center gap-3 py-8 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800"
           >
-            <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
-            <span className="text-gray-600 dark:text-gray-300 font-medium">جاري تحميل البيانات...</span>
+            <PlayerSkeleton label="جاري تحميل البيانات..." />
           </motion.div>
         )}
 

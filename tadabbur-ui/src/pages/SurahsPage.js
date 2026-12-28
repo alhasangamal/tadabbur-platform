@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useQuranData } from '../context/QuranDataContext';
-import { Loader2, MapPin, Moon, Book, Layers } from 'lucide-react';
+import { PageSkeleton } from '../components/common/Skeleton';
+import { MapPin, Moon, Book, Layers } from 'lucide-react';
 import DataFilterHeader from '../components/common/DataFilterHeader';
 import { matchesSurah } from '../utils/arabic';
 import { EASE_OUT, GirihRosette } from '../components/motion';
@@ -74,10 +75,7 @@ export default function SurahsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-12 h-12 text-emerald-600 animate-spin" />
-        <p className="mt-4 text-emerald-800 dark:text-emerald-400 font-medium">{isRtl ? 'جاري تحميل قائمة السور...' : 'Loading Surahs...'}</p>
-      </div>
+      <PageSkeleton label={isRtl ? 'جاري تحميل قائمة السور...' : 'Loading Surahs...'} />
     );
   }
 

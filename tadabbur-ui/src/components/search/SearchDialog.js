@@ -7,7 +7,7 @@ import { SECTIONS, SECTION_GROUPS } from '../../navigation';
 import { searchSite } from '../../utils/siteSearch';
 import useDialog from '../../hooks/useDialog';
 import items from '../../data/search_index.json';
-import { EASE_OUT } from '../motion';
+import { SPRING } from '../motion';
 
 export default function SearchDialog({ onClose }) {
   const { surahsList } = useQuranData();
@@ -63,9 +63,9 @@ export default function SearchDialog({ onClose }) {
         initial={{ y: -24, scale: 0.98 }}
         animate={{ y: 0, scale: 1 }}
         exit={{ y: -16, scale: 0.98 }}
-        transition={{ duration: 0.35, ease: EASE_OUT }}
+        transition={SPRING.sheet}
         onClick={(e) => e.stopPropagation()}
-        className="flex flex-col w-full h-full md:h-auto md:max-h-[75vh] md:max-w-2xl overflow-hidden md:rounded-3xl bg-white dark:bg-ink shadow-2xl"
+        className="flex flex-col w-full h-full pt-[var(--safe-top)] pb-[var(--safe-bottom)] md:p-0 md:h-auto md:max-h-[75vh] md:max-w-2xl overflow-hidden md:rounded-3xl bg-white dark:bg-ink shadow-2xl"
       >
         <div className="flex items-center gap-3 px-5 border-b border-sand-200 dark:border-white/10">
           <Search className="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400" />

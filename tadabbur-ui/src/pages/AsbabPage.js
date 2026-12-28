@@ -12,6 +12,7 @@ import asbabData from '../data/asbab_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const AsbabPage = () => {
@@ -134,22 +135,11 @@ const AsbabPage = () => {
       {/* Overlay */}
       <AnimatePresence>
         {selectedEvent && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
+          <Sheet
+            onClose={() => setSelectedEvent(null)}
+            backdropClassName="bg-emerald-950/60 backdrop-blur-md"
+            className="max-w-5xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-900 rounded-t-[2rem] md:rounded-[3rem] border border-emerald-200/30 shadow-2xl"
           >
-            <motion.div 
-              className="absolute inset-0 bg-emerald-950/60 backdrop-blur-md"
-              onClick={() => setSelectedEvent(null)}
-            />
-            <motion.div
-              initial={{ scale: 0.9, y: 50, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, y: 50, opacity: 0, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-5xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-emerald-200/30"
-            >
               {/* Header */}
               <div className="p-8 pb-6 flex justify-between items-start border-b border-emerald-100 dark:border-gray-700 bg-white/50 dark:bg-gray-800/50 backdrop-blur-md relative z-10">
                 <div className="flex-1 pr-4">
@@ -230,7 +220,7 @@ const AsbabPage = () => {
               </div>
               
               {/* Footer */}
-              <div className="p-6 bg-emerald-900/5 dark:bg-emerald-950/20 flex justify-center border-t border-emerald-50 dark:border-gray-800 relative z-10">
+              <div className="p-6 bg-emerald-900/5 dark:bg-emerald-950/20 hidden md:flex justify-center border-t border-emerald-50 dark:border-gray-800 relative z-10">
                 <button 
                   onClick={() => setSelectedEvent(null)}
                   className="px-12 py-3 bg-emerald-800 hover:bg-emerald-700 text-white rounded-full font-bold shadow-xl transition-all"
@@ -238,8 +228,7 @@ const AsbabPage = () => {
                   إغلاق
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
     </div>

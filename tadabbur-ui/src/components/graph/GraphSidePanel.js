@@ -68,7 +68,7 @@ export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRt
         zIndex: 25,
         width: 380,
         maxWidth: 'calc(100vw - 24px)',
-        maxHeight: '55vh',
+        maxHeight: '55vh', paddingBottom: 'var(--safe-bottom)',
         background: isLight ? 'rgba(255,255,255,0.94)' : 'rgba(21,29,48,0.94)',
         backdropFilter: 'blur(12px)',
         border: `1px solid ${isLight ? 'rgba(224,220,212,0.8)' : 'rgba(30,41,59,0.5)'}`,

@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useQuranData } from '../context/QuranDataContext';
+import toast from 'react-hot-toast';
 import { API_BASE } from '../config';
+import { SPRING } from '../components/motion';
+import { haptic } from '../native';
 import {
   Mail,
   Code,
@@ -10,6 +13,7 @@ import {
   MessageSquare,
   Send,
   CheckCircle2,
+  Clock,
   AlertCircle,
   Sparkles,
   BookOpen,
@@ -18,18 +22,20 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-// API_BASE is imported from config
+const DRAFT_KEY = 'tadabbur_contact_draft';
+const EMPTY_FORM = { type: 'general', name: '', email: '', page: '', message: '' };
+const SEND_FAILED = 'تعذر إرسال الرسالة حالياً.';
 
 export default function AboutPage() {
   const { isRtl } = useQuranData();
-  const [formData, setFormData] = useState({
-    type: 'general',
-    name: '',
-    email: '',
-    page: '',
-    message: '',
+  const [formData, setFormData] = useState(() => {
+    try {
+      return { ...EMPTY_FORM, ...JSON.parse(localStorage.getItem(DRAFT_KEY)) };
+    } catch {
+      return EMPTY_FORM;
+    }
   });
-  const [status, setStatus] = useState('idle');
+  const [sent, setSent] = useState(null); // the last message: { text, delivered }
   const [errorMessage, setErrorMessage] = useState('');
 
   // The contact form is all that needs the server; wake it while the visitor writes
@@ -46,43 +52,36 @@ export default function AboutPage() {
     setFormData((prev) => ({ ...prev, type }));
   };
 
+  // Shows the message as sent right away: the server can take a minute to wake up.
+  // The text stays on the phone until the server has it, and comes back if sending fails.
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const message = Object.fromEntries(Object.entries(formData).map(([key, value]) => [key, value.trim()]));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(message));
     setErrorMessage('');
-    setStatus('submitting');
+    setSent({ text: message.message, delivered: false });
+    setFormData(EMPTY_FORM);
 
     try {
       const response = await fetch(`${API_BASE}/contact`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...formData,
-          name: formData.name.trim(),
-          email: formData.email.trim(),
-          page: formData.page.trim(),
-          message: formData.message.trim(),
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(message),
       });
-
       if (!response.ok) {
-        let detail = 'تعذر إرسال الرسالة حالياً.';
-        try {
-          const data = await response.json();
-          detail = data.detail || detail;
-        } catch {
-          // Ignore non-JSON error responses.
-        }
-        throw new Error(detail);
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === 'string' ? data.detail : SEND_FAILED);
       }
-
-      setStatus('success');
-      setFormData({ type: 'general', name: '', email: '', page: '', message: '' });
-      setTimeout(() => setStatus('idle'), 5000);
+      localStorage.removeItem(DRAFT_KEY);
+      setSent({ text: message.message, delivered: true });
+      haptic('success');
     } catch (error) {
-      setStatus('error');
-      setErrorMessage(error.message || 'تعذر إرسال الرسالة حالياً.');
+      const reason = error instanceof TypeError ? 'تعذر الاتصال بالخادم. تحقق من الإنترنت.' : error.message;
+      setSent(null);
+      setFormData((current) => (current.message ? current : message));
+      setErrorMessage(`${reason} رسالتك محفوظة ويمكنك إعادة إرسالها.`);
+      haptic('warning');
+      toast.error('لم تصل رسالتك، وهي محفوظة في صفحة عن المنصة', { duration: 6000 });
     }
   };
 
@@ -340,38 +339,32 @@ export default function AboutPage() {
 
             <button
               type="submit"
-              disabled={status === 'submitting' || status === 'success' || !formData.message.trim()}
+              disabled={(sent && !sent.delivered) || !formData.message.trim()}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              {status === 'idle' && (
-                <>
-                  <Send className="w-5 h-5" />
-                  <span>إرسال الرسالة</span>
-                </>
-              )}
-              {status === 'submitting' && (
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>جاري الإرسال...</span>
-                </div>
-              )}
-              {status === 'success' && (
-                <>
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>تم الإرسال بنجاح. شكرًا لتواصلك.</span>
-                </>
-              )}
-              {status === 'error' && (
-                <>
-                  <AlertCircle className="w-5 h-5" />
-                  <span>إعادة المحاولة</span>
-                </>
-              )}
+              <Send className="w-5 h-5" />
+              <span>{errorMessage ? 'إعادة المحاولة' : 'إرسال الرسالة'}</span>
             </button>
 
-            {status === 'error' && (
-              <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-                {errorMessage || 'حدث خطأ أثناء إرسال الرسالة.'}
+            {sent && (
+              <motion.div
+                role="status"
+                initial={{ opacity: 0, y: 24, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={SPRING.gentle}
+                className="rounded-2xl rounded-tr-md bg-emerald-50 dark:bg-emerald-900/30 px-5 py-4 text-emerald-950 dark:text-emerald-50"
+              >
+                <p className="whitespace-pre-wrap line-clamp-4">{sent.text}</p>
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
+                  {sent.delivered ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                  {sent.delivered ? 'وصلت رسالتك. شكرًا لتواصلك.' : 'في الطريق، يمكنك متابعة التصفح'}
+                </p>
+              </motion.div>
+            )}
+
+            {errorMessage && (
+              <div role="alert" className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+                {errorMessage}
               </div>
             )}
           </form>

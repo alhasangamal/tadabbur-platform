@@ -21,6 +21,7 @@ import ShareModal from '../components/common/ShareModal';
 import DataFilterHeader from '../components/common/DataFilterHeader';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
@@ -198,18 +199,10 @@ const CosmicPage = () => {
       {/* Cosmic Detail Overlay */}
       <AnimatePresence>
         {selectedVerse && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
-          >
-            <motion.div 
-              className="absolute inset-0 bg-[#020617]/90 backdrop-blur-2xl"
-              onClick={() => setSelectedVerse(null)}
-            />
-            
-            {/* Animated Stars Background for Modal */}
+          <Sheet
+            onClose={() => setSelectedVerse(null)}
+            backdropClassName="bg-[#020617]/90 backdrop-blur-2xl"
+            backdrop={(
             <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
               {[...Array(20)].map((_, i) => (
                 <motion.div
@@ -232,13 +225,9 @@ const CosmicPage = () => {
                 />
               ))}
             </div>
-
-            <motion.div
-              initial={{ scale: 0.8, y: 100, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.8, y: 100, opacity: 0, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-5xl max-h-[92vh] bg-white dark:bg-gray-900 rounded-[3.5rem] shadow-full overflow-hidden flex flex-col border border-white/20 dark:border-gray-800"
-            >
+            )}
+            className="max-w-5xl max-h-[92vh] bg-white dark:bg-gray-900 rounded-t-[2rem] md:rounded-[3.5rem] border border-white/20 dark:border-gray-800 shadow-2xl"
+          >
               {/* Header with Visual Icon */}
               <div className="relative p-10 pb-6 flex justify-between items-start">
                 <div className="flex items-center gap-6">
@@ -320,8 +309,7 @@ const CosmicPage = () => {
                   <span className="text-xs font-bold uppercase tracking-widest text-emerald-200">الإعجاز العلمي في القرآن الكريم</span>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
       {/* Share Modal */}

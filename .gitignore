@@ -20,3 +20,9 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Mobile App / Capacitor / Android
+tadabbur-ui/android/
+tadabbur-ui/capacitor.config.json
+*.apk
+

@@ -5,6 +5,9 @@ import { Book, Bookmark, ChevronDown, Home, LayoutGrid, Library, Menu, Moon, Net
 import { useQuranData } from '../../context/QuranDataContext';
 import { SECTION_GROUPS } from '../../navigation';
 import { t } from '../../locales';
+import useDialog from '../../hooks/useDialog';
+import Sheet from '../common/Sheet';
+import { SPRING } from '../motion';
 
 const SearchDialog = lazy(() => import('../search/SearchDialog'));
 
@@ -26,7 +29,7 @@ const NavUnderline = () => (
   <motion.span
     layoutId="nav-underline"
     className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-emerald-500"
-    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+    transition={SPRING.snappy}
   />
 );
 
@@ -77,6 +80,8 @@ function MobileMenuLink({ to, icon: Icon, active, onClick, children }) {
   return (
     <Link
       to={to}
+      replace // the sheet added a history entry; Back should skip it
+      data-press
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-medium ${
@@ -94,16 +99,19 @@ function TabItem({ icon: Icon, label, active, ...props }) {
   return (
     <Component
       {...props}
+      data-press
       className={`relative flex flex-col items-center justify-center gap-1 h-16 text-xs font-medium ${active ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-600 dark:text-gray-400'}`}
     >
       {active && (
         <motion.span
           layoutId="tab-highlight"
           className="absolute top-1.5 w-14 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/50"
-          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          transition={SPRING.snappy}
         />
       )}
-      <Icon className="relative w-5 h-5" />
+      <motion.span className="relative" initial={false} animate={{ y: active ? -1 : 0, scale: active ? 1.1 : 1 }} transition={SPRING.bouncy}>
+        <Icon className="w-5 h-5" />
+      </motion.span>
       <span className="relative">{label}</span>
     </Component>
   );
@@ -119,6 +127,7 @@ const AppLayout = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  useDialog(mobileMenuOpen, () => setMobileMenuOpen(false));
 
   const closeMenus = () => {
     setOpenGroup(null);
@@ -167,11 +176,11 @@ const AppLayout = ({ children }) => {
       <div className="fixed inset-0 z-[-1] bg-[#f8f6f1] dark:bg-[#0f172a] transition-colors duration-500" />
 
       <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-emerald-600 z-[60] origin-right"
+        className="fixed top-[var(--safe-top)] left-0 right-0 h-1 bg-emerald-600 z-[60] origin-right"
         style={{ scaleX: scrollYProgress }}
       />
 
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-[var(--glass)] border-b border-[var(--glass-border)] shadow-[var(--glass-shadow)] transition-colors duration-300 w-full">
+      <header className="sticky top-0 z-50 pt-[var(--safe-top)] backdrop-blur-xl bg-[var(--glass)] border-b border-[var(--glass-border)] shadow-[var(--glass-shadow)] transition-colors duration-300 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center gap-3 h-16 md:h-20 xl:hidden w-full">
             {themeButton}
@@ -258,44 +267,6 @@ const AppLayout = ({ children }) => {
             </div>
           </div>
         </div>
-
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="xl:hidden overflow-hidden border-t border-emerald-100 dark:border-gray-700 bg-white dark:bg-gray-900"
-            >
-              <nav className="p-4 max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain" aria-label="كل الأقسام">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
-                  {NAV_LINKS.map((link) => (
-                    <MobileMenuLink key={link.path} to={link.path} icon={link.icon} active={pathname === link.path} onClick={closeMenus}>
-                      {t(lang, link.name)}
-                    </MobileMenuLink>
-                  ))}
-                  <MobileMenuLink to="/bookmarks" icon={Bookmark} active={pathname === '/bookmarks'} onClick={closeMenus}>{t(lang, 'bookmarks')}</MobileMenuLink>
-                </div>
-                {SECTION_GROUPS.map((group) => (
-                  <div key={group.title} className="mt-3 pt-3 border-t border-sand-200/70 dark:border-white/10">
-                    <h2 className="!font-sans px-3 text-sm font-bold text-gold-700 dark:text-gold-400">{group.title}</h2>
-                    <div className="mt-1 grid grid-cols-2 md:grid-cols-4 gap-1">
-                      {group.links.map((link) => (
-                        <MobileMenuLink key={link.path} to={link.path} icon={link.icon} active={pathname === link.path} onClick={closeMenus}>
-                          {link.name}
-                        </MobileMenuLink>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                <div className="mt-3 pt-3 border-t border-sand-200/70 dark:border-white/10">
-                  <MobileMenuLink to="/about" icon={User} active={pathname === '/about'} onClick={closeMenus}>{t(lang, 'about')}</MobileMenuLink>
-                </div>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
       <main className={`${pathname === '/graph' ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12'} relative animate-fade`}>
@@ -311,8 +282,8 @@ const AppLayout = ({ children }) => {
       {/* Phones: the main places within thumb reach. The graph needs the whole screen. */}
       {pathname !== '/graph' && (
         <>
-          <div className="h-16 md:hidden" />
-          <nav aria-label="التنقل السريع" className="md:hidden fixed bottom-0 inset-x-0 z-50 grid grid-cols-5 bg-white dark:bg-gray-900 border-t border-sand-200 dark:border-white/10 pb-[env(safe-area-inset-bottom)]">
+          <div className="h-[calc(4rem+var(--safe-bottom))] md:hidden" />
+          <nav aria-label="التنقل السريع" className="tab-bar md:hidden fixed bottom-0 inset-x-0 z-50 grid grid-cols-5 bg-white dark:bg-gray-900 border-t border-sand-200 dark:border-white/10 pb-[var(--safe-bottom)]">
             <TabItem to="/" icon={Home} label="الرئيسية" active={pathname === '/'} onClick={closeMenus} />
             <TabItem to="/surahs" icon={Library} label="السور" active={pathname.startsWith('/surahs')} onClick={closeMenus} />
             <TabItem icon={Search} label="بحث" onClick={openSearch} />
@@ -321,6 +292,38 @@ const AppLayout = ({ children }) => {
           </nav>
         </>
       )}
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <Sheet onClose={closeMenus} label="كل الأقسام" className="sheet-plain max-w-3xl max-h-[85dvh] rounded-t-[2rem] md:rounded-[2rem] bg-white dark:bg-gray-900 shadow-2xl">
+          <nav className="px-4 pb-6 md:pt-6 overflow-y-auto overscroll-contain" aria-label="كل الأقسام">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
+              {NAV_LINKS.map((link) => (
+                <MobileMenuLink key={link.path} to={link.path} icon={link.icon} active={pathname === link.path} onClick={closeMenus}>
+                  {t(lang, link.name)}
+                </MobileMenuLink>
+              ))}
+              <MobileMenuLink to="/bookmarks" icon={Bookmark} active={pathname === '/bookmarks'} onClick={closeMenus}>{t(lang, 'bookmarks')}</MobileMenuLink>
+            </div>
+            {SECTION_GROUPS.map((group) => (
+              <div key={group.title} className="mt-3 pt-3 border-t border-sand-200/70 dark:border-white/10">
+                <h2 className="!font-sans px-3 text-sm font-bold text-gold-700 dark:text-gold-400">{group.title}</h2>
+                <div className="mt-1 grid grid-cols-2 md:grid-cols-4 gap-1">
+                  {group.links.map((link) => (
+                    <MobileMenuLink key={link.path} to={link.path} icon={link.icon} active={pathname === link.path} onClick={closeMenus}>
+                      {link.name}
+                    </MobileMenuLink>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="mt-3 pt-3 border-t border-sand-200/70 dark:border-white/10">
+              <MobileMenuLink to="/about" icon={User} active={pathname === '/about'} onClick={closeMenus}>{t(lang, 'about')}</MobileMenuLink>
+            </div>
+          </nav>
+          </Sheet>
+        )}
+      </AnimatePresence>
 
       <Suspense fallback={null}>
         <AnimatePresence>{searchOpen && <SearchDialog onClose={closeSearch} />}</AnimatePresence>

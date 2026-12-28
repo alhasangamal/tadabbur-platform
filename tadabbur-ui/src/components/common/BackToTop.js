@@ -36,7 +36,7 @@ const BackToTop = () => {
           exit={{ opacity: 0, scale: 0.5, y: 20 }}
           onClick={scrollToTop}
           aria-label="العودة لأعلى الصفحة"
-          className="fixed bottom-20 left-4 md:bottom-8 md:left-8 z-40 group"
+          className="fixed bottom-[calc(5rem+var(--safe-bottom))] left-4 md:bottom-8 md:left-8 z-40 group"
         >
           <div className="relative w-14 h-14 bg-white dark:bg-gray-900 rounded-full shadow-2xl flex items-center justify-center border border-emerald-500/10 transition-transform active:scale-90 overflow-hidden">
             {/* Progress Circle */}

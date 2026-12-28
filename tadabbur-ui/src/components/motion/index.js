@@ -5,6 +5,13 @@ export { default as GirihRosette } from './GirihRosette';
 
 export const EASE_OUT = [0.22, 1, 0.36, 1];
 
+export const SPRING = {
+  gentle: { type: 'spring', stiffness: 130, damping: 20 }, // things scrolling into view
+  snappy: { type: 'spring', stiffness: 380, damping: 32 }, // highlights that slide between tabs
+  bouncy: { type: 'spring', stiffness: 500, damping: 14 }, // small answers to a tap
+  sheet: { type: 'spring', stiffness: 320, damping: 27 },
+};
+
 /** Fades and lifts its content the first time it scrolls into view. */
 export function Reveal({ as = 'div', delay = 0, y = 24, children, ...props }) {
   const Component = motion[as];
@@ -13,7 +20,7 @@ export function Reveal({ as = 'div', delay = 0, y = 24, children, ...props }) {
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -60px 0px' }}
-      transition={{ duration: 0.7, delay, ease: EASE_OUT }}
+      transition={{ ...SPRING.gentle, delay }}
       {...props}
     >
       {children}
@@ -24,7 +31,7 @@ export function Reveal({ as = 'div', delay = 0, y = 24, children, ...props }) {
 /** Cards of a study page rise in as they are scrolled to, and leave quickly when filtered out. */
 export const cardMotion = (i) => ({
   initial: { opacity: 0, y: 36 },
-  whileInView: { opacity: 1, y: 0, transition: { duration: 0.6, delay: (i % 3) * 0.08, ease: EASE_OUT } },
+  whileInView: { opacity: 1, y: 0, transition: { ...SPRING.gentle, delay: (i % 3) * 0.08 } },
   viewport: { once: true },
   exit: { opacity: 0, scale: 0.96, transition: { duration: 0.2 } },
 });

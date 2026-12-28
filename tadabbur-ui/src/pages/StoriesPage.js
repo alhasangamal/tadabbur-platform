@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const emojiMap = {
@@ -160,32 +161,20 @@ const StoriesPage = () => {
       {/* Story Detail Overlay */}
       <AnimatePresence>
         {selectedStory && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
+          <Sheet
+            onClose={() => setSelectedStory(null)}
+            backdropClassName="bg-emerald-950/40 backdrop-blur-md"
+            className="max-w-5xl max-h-[90vh] bg-sand-50 dark:bg-gray-900 rounded-t-[2rem] md:rounded-[3rem] border border-white/20 shadow-2xl"
           >
-            <motion.div 
-              className="absolute inset-0 bg-emerald-950/40 backdrop-blur-md"
-              onClick={() => setSelectedStory(null)}
-            />
-            <motion.div
-              layoutId={selectedStory.اسم_صاحب_القصة}
-              initial={{ scale: 0.9, y: 50 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 50, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-5xl max-h-[90vh] bg-sand-50 dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-white/20"
-            >
               {/* Header */}
               <div className="p-8 pb-4 flex justify-between items-start border-b border-emerald-100 dark:border-gray-700 bg-white/50 dark:bg-gray-800/50 backdrop-blur-md">
-                <div className="flex items-center gap-6">
-                  <div className="text-6xl">{emojiMap[selectedStory.اسم_صاحب_القصة] || '📜'}</div>
+                <div className="flex min-w-0 items-center gap-3 md:gap-6">
+                  <div className="text-4xl md:text-6xl">{emojiMap[selectedStory.اسم_صاحب_القصة] || '📜'}</div>
                   <div>
                     <h2 className="text-3xl font-serif font-bold text-emerald-900 dark:text-white mb-2">
                       قصة {selectedStory.اسم_صاحب_القصة}
                     </h2>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {selectedStory.التاجز?.map(tag => (
                         <span key={tag} className="flex items-center gap-1 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-bold">
                           <TagIcon className="w-3 h-3" /> {tag}
@@ -198,7 +187,7 @@ const StoriesPage = () => {
                 <button 
                   aria-label="إغلاق"
                   onClick={() => setSelectedStory(null)}
-                  className="p-3 bg-white dark:bg-gray-700 rounded-full shadow-lg hover:rotate-90 transition-all hover:bg-emerald-50"
+                  className="shrink-0 p-3 bg-white dark:bg-gray-700 rounded-full shadow-lg hover:rotate-90 transition-all hover:bg-emerald-50"
                 >
                   <X className="w-6 h-6 text-emerald-800 dark:text-gray-200" />
                 </button>
@@ -298,7 +287,7 @@ const StoriesPage = () => {
                 </div>
               </div>
               
-              <div className="p-4 bg-emerald-900/5 dark:bg-emerald-950/20 flex justify-center border-t border-emerald-50 dark:border-gray-800">
+              <div className="p-4 bg-emerald-900/5 dark:bg-emerald-950/20 hidden md:flex justify-center border-t border-emerald-50 dark:border-gray-800">
                 <button 
                   onClick={() => setSelectedStory(null)}
                   className="px-8 py-2 bg-emerald-800 text-white rounded-full font-bold shadow-lg hover:bg-emerald-700 transition-all"
@@ -306,8 +295,7 @@ const StoriesPage = () => {
                   إغلاق المتصفح
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
     </div>

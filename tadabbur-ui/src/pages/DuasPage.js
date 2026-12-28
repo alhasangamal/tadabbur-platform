@@ -21,6 +21,7 @@ import DataFilterHeader from '../components/common/DataFilterHeader';
 import BookmarkButton from '../components/common/BookmarkButton';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
@@ -234,22 +235,11 @@ const DuasPage = () => {
       {/* Detail Overlay */}
       <AnimatePresence>
         {selectedDua && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
+          <Sheet
+            onClose={() => setSelectedDua(null)}
+            backdropClassName="bg-emerald-950/70 backdrop-blur-md"
+            className="max-w-5xl max-h-[85vh] bg-[#fcfaf2] dark:bg-gray-950 rounded-t-[2rem] md:rounded-[3rem] border border-emerald-100 shadow-2xl"
           >
-            <motion.div 
-              className="absolute inset-0 bg-emerald-950/70 backdrop-blur-md"
-              onClick={() => setSelectedDua(null)}
-            />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 50 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 50, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-5xl max-h-[85vh] bg-[#fcfaf2] dark:bg-gray-950 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-emerald-100"
-            >
               {/* Header */}
               <div className="p-10 pb-8 flex justify-between items-start border-b border-emerald-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl relative z-10">
                 <div className="flex-1 pr-4">
@@ -313,7 +303,7 @@ const DuasPage = () => {
               </div>
               
               {/* Footer */}
-              <div className="p-8 bg-emerald-50/50 dark:bg-gray-900/50 backdrop-blur-md flex justify-center border-t border-emerald-100 dark:border-gray-800 relative z-10">
+              <div className="p-8 bg-emerald-50/50 dark:bg-gray-900/50 backdrop-blur-md hidden md:flex justify-center border-t border-emerald-100 dark:border-gray-800 relative z-10">
                 <button 
                   onClick={() => setSelectedDua(null)}
                   className="px-16 py-4 bg-emerald-700 hover:bg-emerald-600 text-white rounded-[2rem] font-bold shadow-xl transition-all hover:scale-105"
@@ -321,8 +311,7 @@ const DuasPage = () => {
                   إغلاق
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
       <ShareModal 

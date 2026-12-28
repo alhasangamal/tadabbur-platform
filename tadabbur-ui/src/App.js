@@ -6,7 +6,7 @@ import AppLayout from "./components/layout/AppLayout";
 import SplashScreen from "./components/layout/SplashScreen";
 import PageTransition from "./components/layout/PageTransition";
 import PageMeta from "./components/common/PageMeta";
-import PageLoader from "./components/common/PageLoader";
+import { PageSkeleton } from "./components/common/Skeleton";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { QuranDataProvider, useQuranData } from "./context/QuranDataContext";
 import { AudioProvider } from "./context/AudioContext";
@@ -50,6 +50,7 @@ function ThemedToaster() {
   return (
     <Toaster 
       position="top-center"
+      containerStyle={{ top: 'calc(16px + var(--safe-top))' }}
       toastOptions={{
         duration: 4000,
         style: {
@@ -113,7 +114,7 @@ function App() {
                 <PageMeta />
                 <AppLayout>
                   <ErrorBoundary>
-                    <Suspense fallback={<PageLoader />}>
+                    <Suspense fallback={<PageSkeleton />}>
                       <PageTransition>
                       <Routes>
                         <Route path="/" element={<HomePage />} />

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
+import { ParagraphsSkeleton } from '../common/Skeleton';
 import { Loader2, BookMarked, X } from "lucide-react";
 
 const stripHtml = (html) => {
@@ -88,10 +89,7 @@ export default function TafsirSection({
           {/* Tafsir Content */}
           <div className="p-6 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar" style={{ direction: 'rtl' }}>
             {isLoading && page === 1 ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-4">
-                <Loader2 className="w-10 h-10 text-gold-500 animate-spin" />
-                <p className="text-gray-500 dark:text-gray-400 font-medium">جاري تحميل التفسير...</p>
-              </div>
+              <ParagraphsSkeleton label="جاري تحميل التفسير..." />
             ) : allTafsirs.length === 0 ? (
               <div className="text-center py-16 text-gray-400 dark:text-gray-500">
                 لا يوجد تفسير متاح لهذه السورة حالياً.

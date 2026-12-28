@@ -2,6 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { isNative } from './native';
+import { startTouchFeedback } from './touchFeedback';
+
+startTouchFeedback();
 
 // Each page sets its own description; this one is for readers without JavaScript
 document.querySelector('meta[name="description"]')?.remove();
@@ -13,7 +17,8 @@ root.render(
   </React.StrictMode>
 );
 
-if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+// The app already has every file on the phone
+if (!isNative && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/service-worker.js')
       .then(reg => {

@@ -15,6 +15,7 @@ import arqamData from '../data/arqam_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
 import { cardMotion } from '../components/motion';
 import { pressable } from '../utils/pressable';
+import Sheet from '../components/common/Sheet';
 import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
@@ -186,22 +187,11 @@ const ArqamPage = () => {
       {/* Futuristic Detail Overlay */}
       <AnimatePresence>
         {selectedNum && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
+          <Sheet
+            onClose={() => setSelectedNum(null)}
+            backdropClassName="bg-emerald-950/80 backdrop-blur-2xl"
+            className="max-w-5xl max-h-[85vh] bg-white dark:bg-gray-950 rounded-t-[2rem] md:rounded-[4rem] border border-white/20 shadow-2xl"
           >
-            <motion.div 
-              className="absolute inset-0 bg-emerald-950/80 backdrop-blur-2xl"
-              onClick={() => setSelectedNum(null)}
-            />
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0, y: 100 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 100, transition: { duration: 0.2 } }}
-              className="relative w-full max-w-5xl max-h-[85vh] bg-white dark:bg-gray-950 rounded-[4rem] shadow-full overflow-hidden flex flex-col border border-white/20"
-            >
               {/* Overlay Background Pattern */}
               <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.05] pointer-events-none">
                 <div className="grid grid-cols-12 h-full w-full">
@@ -269,7 +259,7 @@ const ArqamPage = () => {
               </div>
               
               {/* Footer */}
-              <div className="p-8 bg-emerald-50/50 dark:bg-gray-900/50 backdrop-blur-md flex justify-center border-t border-emerald-50 dark:border-gray-800 relative z-10">
+              <div className="p-8 bg-emerald-50/50 dark:bg-gray-900/50 backdrop-blur-md hidden md:flex justify-center border-t border-emerald-50 dark:border-gray-800 relative z-10">
                 <button 
                   onClick={() => setSelectedNum(null)}
                   className="px-16 py-5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-3xl font-black shadow-2xl shadow-emerald-500/30 transition-all hover:scale-105"
@@ -277,8 +267,7 @@ const ArqamPage = () => {
                   العودة للأرقام
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+          </Sheet>
         )}
       </AnimatePresence>
     </div>

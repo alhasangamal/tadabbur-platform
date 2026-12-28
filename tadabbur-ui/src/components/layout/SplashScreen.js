@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { holdDarkBars } from '../../native';
 import { GirihRosette, WordReveal, EASE_OUT } from '../motion';
 
 const AUDIO_URL = `${process.env.PUBLIC_URL}/assets/audio/sad_29_massad.mp3`;
@@ -29,6 +30,8 @@ const SplashScreen = ({ onComplete }) => {
       timeoutRef.current = setTimeout(exitSplash, 4000);
     });
   };
+
+  useEffect(() => holdDarkBars(), []);
 
   useEffect(() => () => {
     clearTimeout(timeoutRef.current);

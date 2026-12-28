@@ -62,11 +62,7 @@ export default function BookmarksPage() {
           </div>
           
           <button 
-            onClick={() => {
-              if (window.confirm('هل أنت متأكد من حذف جميع المحفوظات؟')) {
-                clearBookmarks();
-              }
-            }}
+            onClick={clearBookmarks}
             className="flex items-center gap-2 px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-xl transition-colors font-bold text-sm"
           >
             <Trash2 className="w-4 h-4" />

@@ -52,7 +52,7 @@ const AudioPlayer = () => {
         <motion.div 
             initial={{ y: 100 }}
             animate={{ y: 0 }}
-            className="fixed bottom-16 md:bottom-0 left-0 right-0 z-50 px-4 pb-4"
+            className="fixed bottom-[calc(4rem+var(--safe-bottom))] md:bottom-[var(--safe-bottom)] left-0 right-0 z-50 px-4 pb-4"
         >
             <div className="max-w-6xl mx-auto bg-black/60 backdrop-blur-2xl border border-white/10 rounded-3xl p-4 md:p-6 shadow-2xl overflow-hidden relative">
                 {/* Background Glow */}

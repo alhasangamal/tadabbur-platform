@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { toBlob } from 'html-to-image';
+import Sheet from './Sheet';
 import useDialog from '../../hooks/useDialog';
+import { isNative, pageUrl, shareImage, SITE_URL } from '../../native';
 import { toast } from 'react-hot-toast';
 import { 
   Copy, 
@@ -34,8 +36,8 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
 
   if (!data) return null;
 
-  const shareText = `${data.الدعاء || data.الآية}\n\n${data.النص}\n\nالمصدر: سورة ${data.السورة}\nمنصة تدبر القرآن: ${window.location.origin}`;
-  const shareUrl = window.location.href;
+  const shareText = `${data.الدعاء || data.الآية}\n\n${data.النص}\n\nالمصدر: سورة ${data.السورة}\nمنصة تدبر القرآن: ${SITE_URL}`;
+  const shareUrl = pageUrl();
 
   const handleCopy = async () => {
     try {
@@ -59,7 +61,9 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
         backgroundColor: '#fcfaf2'
       });
 
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'tadabbur.png', { type: 'image/png' })] })) {
+      if (isNative) {
+        await shareImage(blob, `${data.الدعاء || data.الآية}\n${SITE_URL}`);
+      } else if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'tadabbur.png', { type: 'image/png' })] })) {
         await navigator.share({
           files: [new File([blob], 'tadabbur.png', { type: 'image/png' })],
           title: data.الدعاء || data.الآية,
@@ -113,22 +117,12 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.2 } }}
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-6"
+        <Sheet
+          onClose={onClose}
+          backdropClassName="bg-emerald-950/60 backdrop-blur-sm"
+          zIndex={200}
+          className="sheet-plain max-w-md max-h-[85vh] bg-[#fcfaf2] rounded-t-[2rem] md:rounded-[2rem] shadow-2xl border-[6px] border-emerald-700/90 shadow-2xl"
         >
-          <motion.div 
-            className="absolute inset-0 bg-emerald-950/60 backdrop-blur-sm" 
-            onClick={onClose} 
-          />
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0, transition: { duration: 0.2 } }}
-            className="relative w-full max-w-md max-h-[85vh] bg-[#fcfaf2] rounded-[2rem] overflow-hidden shadow-2xl border-[6px] border-emerald-700/90 flex flex-col"
-          >
             {/* Scrollable area for content only */}
             <div className="flex-1 overflow-y-auto scrollbar-hide bg-[#fcfaf2]">
               <div ref={cardRef} className="bg-[#fcfaf2] min-h-full">
@@ -225,8 +219,7 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
                 إغلاق
               </button>
             </div>
-          </motion.div>
-        </motion.div>
+        </Sheet>
       )}
     </AnimatePresence>
   );
