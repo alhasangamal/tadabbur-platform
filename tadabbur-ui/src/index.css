@@ -228,6 +228,15 @@
   mask-image: radial-gradient(circle at center, rgba(0,0,0,0.12) 22%, #000 62%);
 }
 
+/* Rays of the surah ring grow outwards one after another */
+.ring-ray {
+  transform: scaleY(0);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), fill 0.2s;
+}
+.ring-ray.is-grown {
+  transform: scaleY(1);
+}
+
 .girih-spin {
   animation: spin 180s linear infinite;
 }
@@ -241,6 +250,7 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 

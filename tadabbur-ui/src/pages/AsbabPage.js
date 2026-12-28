@@ -10,10 +10,14 @@ import {
 } from 'lucide-react';
 import asbabData from '../data/asbab_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const AsbabPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
+  useDialog(!!selectedEvent, () => setSelectedEvent(null));
   const [activeType, setActiveType] = useState('الكل');
 
   const types = ['الكل', 'مدنية', 'مكية'];
@@ -83,11 +87,9 @@ const AsbabPage = () => {
             <motion.div
               key={idx}
               layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              {...cardMotion(idx)}
               whileHover={{ y: -5 }}
-              onClick={() => setSelectedEvent(item)}
+              {...pressable(() => setSelectedEvent(item))}
               className="group relative cursor-pointer"
             >
               <div className="absolute inset-0 bg-emerald-500/5 rounded-[2.5rem] blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -135,7 +137,7 @@ const AsbabPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
           >
             <motion.div 
@@ -145,7 +147,7 @@ const AsbabPage = () => {
             <motion.div
               initial={{ scale: 0.9, y: 50, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, y: 50, opacity: 0 }}
+              exit={{ scale: 0.9, y: 50, opacity: 0, transition: { duration: 0.2 } }}
               className="relative w-full max-w-5xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-emerald-200/30"
             >
               {/* Header */}

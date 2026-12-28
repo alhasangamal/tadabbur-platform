@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import axios from "axios";
 import { useQuranData } from "../context/QuranDataContext";
-import { ArrowLeft, ArrowRight, BookOpen, MapPin, Moon, ChevronDown, BookMarked, BookOpenCheck, Headphones } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, MapPin, Moon, ChevronDown, BookMarked, BookOpenCheck, Headphones, Play } from "lucide-react";
 import { API_BASE } from "../config";
 import { useMp3Quran } from "../context/Mp3QuranContext";
 import AudioTafsirSection from "../components/AudioTafsirSection";
@@ -13,6 +13,7 @@ import MushafReadingSection from "../components/surah/MushafReadingSection";
 import TafsirSection from "../components/surah/TafsirSection";
 import TopicsSection from "../components/surah/TopicsSection";
 import NotFoundPage from "./NotFoundPage";
+import { saveLastSurah, surahLink } from "../utils/lastSurah";
 
 const TAFSIR_OPTIONS = [
   { id: 14, name: 'تفسير ابن كثير', slug: 'ar-tafsir-ibn-kathir' },
@@ -30,13 +31,26 @@ export default function SurahDetailsPage() {
   return isValid ? <SurahDetails id={String(Number(id))} /> : <NotFoundPage />;
 }
 
+// Panels open below the header card, so bring a newly opened one into view
+function Panel({ open, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => clearTimeout(timer);
+  }, [open]);
+  return <div ref={ref} className="scroll-mt-24 empty:hidden">{children}</div>;
+}
+
 function SurahDetails({ id }) {
   const { isRtl, surahs } = useQuranData();
+
+  const [searchParams] = useSearchParams();
 
   // Component Visibilities
   const [showTafsirMenu, setShowTafsirMenu] = useState(false);
   const [selectedTafsir, setSelectedTafsir] = useState(null);
-  const [showReadSection, setShowReadSection] = useState(false);
+  const [showReadSection, setShowReadSection] = useState(searchParams.get("read") === "1");
   const { mp3PlayerState, openMp3Player, closeMp3Player } = useMp3Quran();
   const [showAudioTafsir, setShowAudioTafsir] = useState(false);
 
@@ -51,6 +65,10 @@ function SurahDetails({ id }) {
 
   const isMakki = surahObj?.revelation_type?.toLowerCase?.() === 'makki';
   const revelationType = isMakki ? 'مكية' : 'مدنية';
+
+  useEffect(() => {
+    if (surahObj.name_ar) saveLastSurah({ id: Number(id), name: surahObj.name_ar, reading: showReadSection });
+  }, [id, surahObj.name_ar, showReadSection]);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -110,30 +128,6 @@ function SurahDetails({ id }) {
     setShowTafsirMenu(false);
   };
 
-  if (topicsLoading) {
-    return (
-      <div className="w-full max-w-4xl mx-auto space-y-8 animate-fade pb-20">
-        <div className="flex items-center gap-2 text-gray-300 dark:text-gray-700 bg-white dark:bg-gray-800 px-4 py-2 rounded-xl w-32 h-10 animate-pulse"></div>
-        <div className="bg-emerald-900/40 rounded-[2rem] p-10 md:p-16 text-center h-64 animate-pulse"></div>
-        <div className="mt-12 space-y-4">
-          <div className="w-48 h-8 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse mb-8"></div>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6 flex items-center justify-between animate-pulse">
-              <div className="flex items-center gap-6">
-                <div className="w-10 h-10 rounded-xl bg-gray-200 dark:bg-gray-700"></div>
-                <div className="space-y-2">
-                  <div className="w-48 h-5 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
-                  <div className="w-32 h-3 bg-gray-100 dark:bg-gray-800 rounded-full"></div>
-                </div>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700"></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8 animate-fade pb-20">
       <Helmet>
@@ -159,91 +153,12 @@ function SurahDetails({ id }) {
       </div>
 
       {/* Surah Header Card */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 rounded-[2rem] p-8 md:p-16 text-center shadow-2xl border border-emerald-700/50">
-        <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23d97706\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
+      <div className="relative bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 rounded-[2rem] p-8 md:p-16 text-center shadow-2xl border border-emerald-700/50">
+        <div className="absolute inset-0 rounded-[2rem] opacity-10 pointer-events-none" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23d97706\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
 
         <div className="relative z-10 flex flex-col items-center">
-          {/* Action Buttons */}
-          <div className="flex items-center gap-3 md:gap-4 mb-8 flex-wrap justify-center w-full max-w-2xl mx-auto">
-            <div className="w-14 h-14 md:w-16 md:h-16 bg-emerald-800/50 border border-emerald-600 rounded-2xl flex items-center justify-center text-gold-400 text-xl md:text-2xl font-bold shadow-inner">
-              {id}
-            </div>
-
-            <button
-              onClick={() => showAudioPlayer ? closeMp3Player() : openMp3Player(parseInt(id) || 1, surahName)}
-              className={`group flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all duration-300 font-bold overflow-hidden ${showAudioPlayer
-                  ? 'bg-emerald-500 text-black shadow-[0_0_30px_rgba(16,185,129,0.4)]'
-                  : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
-                }`}
-            >
-              <span>{showAudioPlayer ? "إخفاء المشغل" : "استماع"}</span>
-            </button>
-
-            {/* Tafsir Dropdown Button */}
-            <div className="relative flex-1 min-w-[140px]">
-              <button
-                onClick={() => setShowTafsirMenu(!showTafsirMenu)}
-                className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all duration-300 font-bold ${selectedTafsir
-                    ? 'bg-gold-500 text-black shadow-[0_0_20px_rgba(217,119,6,0.3)]'
-                    : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
-                  }`}
-              >
-                <BookMarked className="w-5 h-5 hidden sm:block" />
-                <span>{selectedTafsir ? selectedTafsir.name.replace('تفسير ', '') : 'التفاسير'}</span>
-                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showTafsirMenu ? 'rotate-180' : ''}`} />
-              </button>
-
-              <AnimatePresence>
-                {showTafsirMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute top-full mt-2 left-0 right-0 sm:right-auto sm:w-64 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50"
-                  >
-                    <div className="p-2 max-h-72 overflow-y-auto custom-scrollbar">
-                      {TAFSIR_OPTIONS.map((tafsir) => (
-                        <button
-                          key={tafsir.id}
-                          onClick={() => handleSelectTafsir(tafsir)}
-                          className={`w-full text-right px-4 py-3 rounded-xl text-sm font-medium transition-colors ${selectedTafsir?.id === tafsir.id
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
-                              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                            }`}
-                        >
-                          {tafsir.name}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Read Surah Button */}
-            <button
-              onClick={() => setShowReadSection(!showReadSection)}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all duration-300 font-bold ${showReadSection
-                  ? 'bg-emerald-400 text-black shadow-[0_0_20px_rgba(52,211,153,0.3)]'
-                  : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
-                }`}
-            >
-              <BookOpenCheck className="w-5 h-5 hidden sm:block" />
-              <span>{showReadSection ? 'إخفاء' : 'قراءة'}</span>
-            </button>
-
-            {/* Audio Tafsir Button */}
-            <button
-              onClick={() => setShowAudioTafsir(!showAudioTafsir)}
-              className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all duration-300 font-bold ${showAudioTafsir
-                  ? 'bg-teal-400 text-black shadow-[0_0_20px_rgba(45,212,191,0.3)]'
-                  : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
-                }`}
-            >
-              <Headphones className="w-5 h-5 hidden sm:block" />
-              <span>{showAudioTafsir ? 'إخفاء' : 'التفسير الصوتي'}</span>
-            </button>
+          <div className="w-14 h-14 mb-4 bg-emerald-800/50 border border-emerald-600 rounded-2xl flex items-center justify-center text-gold-400 text-xl font-bold">
+            {id}
           </div>
 
           <h1 className="text-5xl md:text-7xl font-serif text-white font-bold mb-2 tracking-tight drop-shadow-md" style={{ lineHeight: '1.2' }}>
@@ -270,8 +185,83 @@ function SurahDetails({ id }) {
             </div>
             <div className="flex items-center gap-1.5 bg-emerald-800/60 px-4 py-1.5 rounded-full border border-emerald-600/50 backdrop-blur-sm">
               <BookOpen className="w-4 h-4 text-gold-400" />
-              <span>{topics.length} {topics.length >= 3 && topics.length <= 10 ? 'محاور' : 'محورًا'}</span>
+              <span>{topicsLoading ? 'المحاور...' : `${topics.length} ${topics.length >= 3 && topics.length <= 10 ? 'محاور' : 'محورًا'}`}</span>
             </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-2xl mx-auto">
+            <button
+              onClick={() => setShowReadSection(!showReadSection)}
+              className="btn-gold w-full gap-2 px-3 py-3 !rounded-2xl"
+            >
+              <BookOpenCheck className="w-5 h-5" />
+              <span>{showReadSection ? 'إخفاء المصحف' : 'قراءة'}</span>
+            </button>
+
+            <button
+              onClick={() => showAudioPlayer ? closeMp3Player() : openMp3Player(parseInt(id) || 1, surahName)}
+              className={`w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl transition-all duration-300 font-bold active:scale-95 ${showAudioPlayer
+                  ? 'bg-emerald-400 text-emerald-950'
+                  : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
+                }`}
+            >
+              <Play className="w-5 h-5" />
+              <span>{showAudioPlayer ? 'إخفاء المشغل' : 'استماع'}</span>
+            </button>
+
+            {/* Tafsir Dropdown Button */}
+            <div className="relative">
+              <button
+                onClick={() => setShowTafsirMenu(!showTafsirMenu)}
+                className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all duration-300 font-bold ${selectedTafsir
+                    ? 'bg-gold-500 text-black shadow-[0_0_20px_rgba(217,119,6,0.3)]'
+                    : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
+                  }`}
+              >
+                <BookMarked className="w-5 h-5 hidden sm:block" />
+                <span>{selectedTafsir ? selectedTafsir.name.replace('تفسير ', '') : 'التفاسير'}</span>
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showTafsirMenu ? 'rotate-180' : ''}`} />
+              </button>
+
+              <AnimatePresence>
+                {showTafsirMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute top-full mt-2 left-0 right-0 sm:right-auto sm:w-64 min-w-[13rem] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50"
+                  >
+                    <div className="p-2 max-h-72 overflow-y-auto custom-scrollbar">
+                      {TAFSIR_OPTIONS.map((tafsir) => (
+                        <button
+                          key={tafsir.id}
+                          onClick={() => handleSelectTafsir(tafsir)}
+                          className={`w-full text-right px-4 py-3 rounded-xl text-sm font-medium transition-colors ${selectedTafsir?.id === tafsir.id
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                            }`}
+                        >
+                          {tafsir.name}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <button
+              onClick={() => setShowAudioTafsir(!showAudioTafsir)}
+              className={`w-full flex items-center justify-center gap-2 px-3 py-3 rounded-2xl transition-all duration-300 font-bold active:scale-95 ${showAudioTafsir
+                  ? 'bg-emerald-400 text-emerald-950'
+                  : 'bg-white/10 text-white hover:bg-white/20 border border-white/10 backdrop-blur-md'
+                }`}
+            >
+              <Headphones className="w-5 h-5 hidden sm:block" />
+              <span>{showAudioTafsir ? 'إخفاء' : 'التفسير الصوتي'}</span>
+            </button>
           </div>
 
           {namingReason && (
@@ -298,14 +288,17 @@ function SurahDetails({ id }) {
       </div>
 
       {/* Tafsir Section */}
+      <Panel open={selectedTafsir}>
       <TafsirSection 
         id={id} 
         surahName={surahName} 
         selectedTafsir={selectedTafsir} 
         closeTafsir={() => setSelectedTafsir(null)} 
       />
+      </Panel>
 
       {/* Audio Tafsir Section */}
+      <Panel open={showAudioTafsir}>
       <AnimatePresence>
         {showAudioTafsir && (
           <motion.div
@@ -318,8 +311,10 @@ function SurahDetails({ id }) {
           </motion.div>
         )}
       </AnimatePresence>
+      </Panel>
 
       {/* Read Surah Section */}
+      <Panel open={showReadSection}>
       <MushafReadingSection 
         id={id} 
         surahName={surahName} 
@@ -327,9 +322,28 @@ function SurahDetails({ id }) {
         showReadSection={showReadSection} 
         setShowReadSection={setShowReadSection} 
       />
+      </Panel>
 
       {/* Topics Section */}
-      <TopicsSection topics={topics} />
+      <TopicsSection topics={topics} isLoading={topicsLoading} />
+
+      {/* Neighbouring surahs; the mushaf stays open for whoever is reading */}
+      <nav aria-label="السورة السابقة والتالية" className="grid grid-cols-2 gap-4 pt-4">
+        {[Number(id) - 1, Number(id) + 1].map((n, i) => (n < 1 || n > 114 ? <span key={n} /> : (
+          <Link
+            key={n}
+            to={surahLink(n, showReadSection)}
+            className={`group flex items-center gap-3 p-4 md:p-6 rounded-2xl bg-white dark:bg-ink border border-sand-200/70 dark:border-white/10 hover:border-gold-accent transition-colors ${i ? 'justify-end text-left' : ''}`}
+          >
+            {!i && <ArrowRight className="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400 transition-transform duration-300 group-hover:translate-x-1" />}
+            <span>
+              <span className="block text-sm text-ink-light dark:text-sand-300">{i ? 'السورة التالية' : 'السورة السابقة'}</span>
+              <span className="block font-serif text-2xl font-bold leading-normal text-emerald-900 dark:text-emerald-100">{surahs?.[n]?.name_ar || n}</span>
+            </span>
+            {!!i && <ArrowLeft className="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400 transition-transform duration-300 group-hover:-translate-x-1" />}
+          </Link>
+        )))}
+      </nav>
 
     </div>
   );

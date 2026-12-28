@@ -14,6 +14,9 @@ import {
   BookOpen, 
   MapPin 
 } from 'lucide-react';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const emojiMap = {
   "آدم عليه السلام": "🌱",
@@ -40,6 +43,7 @@ const emojiMap = {
 const StoriesPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStory, setSelectedStory] = useState(null);
+  useDialog(!!selectedStory, () => setSelectedStory(null));
   const [activeTag, setActiveTag] = useState('الكل');
 
   const allTags = useMemo(() => {
@@ -107,15 +111,13 @@ const StoriesPage = () => {
           layout
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
-          {filteredStories.map((story) => (
+          {filteredStories.map((story, idx) => (
             <motion.div
               key={story.اسم_صاحب_القصة}
               layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              {...cardMotion(idx)}
               whileHover={{ y: -5 }}
-              onClick={() => setSelectedStory(story)}
+              {...pressable(() => setSelectedStory(story))}
               className="group relative cursor-pointer"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-gold-500/10 rounded-[2rem] blur-2xl group-hover:blur-3xl transition-all opacity-0 group-hover:opacity-100" />
@@ -161,7 +163,7 @@ const StoriesPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
           >
             <motion.div 
@@ -172,7 +174,7 @@ const StoriesPage = () => {
               layoutId={selectedStory.اسم_صاحب_القصة}
               initial={{ scale: 0.9, y: 50 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 50 }}
+              exit={{ scale: 0.9, y: 50, transition: { duration: 0.2 } }}
               className="relative w-full max-w-5xl max-h-[90vh] bg-sand-50 dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-white/20"
             >
               {/* Header */}

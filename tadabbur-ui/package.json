@@ -30,6 +30,8 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "search-index": "node scripts/build-search-index.js",
+    "prebuild": "npm run search-index",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import aqsamData from '../data/aqsam_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
   'الزمن': Clock,
@@ -28,6 +31,7 @@ const categoryIcons = {
 const AqsamPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOath, setSelectedOath] = useState(null);
+  useDialog(!!selectedOath, () => setSelectedOath(null));
   const [activeCategory, setActiveCategory] = useState('الكل');
 
   const allCategories = useMemo(() => {
@@ -113,11 +117,9 @@ const AqsamPage = () => {
               <motion.div
                 key={idx}
                 layout
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
+                {...cardMotion(idx)}
                 whileHover={{ y: -5 }}
-                onClick={() => setSelectedOath(oath)}
+                {...pressable(() => setSelectedOath(oath))}
                 className="group relative cursor-pointer"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-gold-500/5 to-emerald-500/5 rounded-[2.5rem] blur-xl opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -179,7 +181,7 @@ const AqsamPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
           >
             <motion.div 
@@ -189,7 +191,7 @@ const AqsamPage = () => {
             <motion.div
               initial={{ scale: 0.9, y: 50, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, y: 50, opacity: 0 }}
+              exit={{ scale: 0.9, y: 50, opacity: 0, transition: { duration: 0.2 } }}
               className="relative w-full max-w-4xl max-h-[90vh] bg-sand-50 dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-white/20"
             >
               {/* Header */}

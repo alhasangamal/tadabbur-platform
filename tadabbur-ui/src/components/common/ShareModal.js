@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toBlob } from 'html-to-image';
+import useDialog from '../../hooks/useDialog';
 import { toast } from 'react-hot-toast';
 import { 
   Copy, 
@@ -29,6 +30,7 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
   const [copied, setCopied] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const cardRef = useRef(null);
+  useDialog(isOpen && !!data, onClose);
 
   if (!data) return null;
 
@@ -114,7 +116,7 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.2 } }}
           className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-6"
         >
           <motion.div 
@@ -124,7 +126,7 @@ const ShareModal = ({ isOpen, onClose, data, type = 'dua' }) => {
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
+            exit={{ scale: 0.95, opacity: 0, transition: { duration: 0.2 } }}
             className="relative w-full max-w-md max-h-[85vh] bg-[#fcfaf2] rounded-[2rem] overflow-hidden shadow-2xl border-[6px] border-emerald-700/90 flex flex-col"
           >
             {/* Scrollable area for content only */}

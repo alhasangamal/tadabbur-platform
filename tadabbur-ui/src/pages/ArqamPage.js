@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import arqamData from '../data/arqam_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
   'أرقام في العبادات': Calculator,
@@ -25,6 +28,7 @@ const categoryIcons = {
 const ArqamPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedNum, setSelectedNum] = useState(null);
+  useDialog(!!selectedNum, () => setSelectedNum(null));
   const [activeCategory, setActiveCategory] = useState('الكل');
 
   const allCategories = useMemo(() => {
@@ -115,11 +119,9 @@ const ArqamPage = () => {
               <motion.div
                 key={idx}
                 layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                {...cardMotion(idx)}
                 whileHover={{ y: -8, scale: 1.02 }}
-                onClick={() => setSelectedNum(item)}
+                {...pressable(() => setSelectedNum(item))}
                 className="group relative cursor-pointer"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-[3rem] blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -187,7 +189,7 @@ const ArqamPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
           >
             <motion.div 
@@ -197,7 +199,7 @@ const ArqamPage = () => {
             <motion.div
               initial={{ scale: 0.8, opacity: 0, y: 100 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 100 }}
+              exit={{ scale: 0.8, opacity: 0, y: 100, transition: { duration: 0.2 } }}
               className="relative w-full max-w-5xl max-h-[85vh] bg-white dark:bg-gray-950 rounded-[4rem] shadow-full overflow-hidden flex flex-col border border-white/20"
             >
               {/* Overlay Background Pattern */}

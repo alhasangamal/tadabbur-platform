@@ -8,10 +8,14 @@ import {
 } from 'lucide-react';
 import asmaData from '../data/asma_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const AsmaPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedName, setSelectedName] = useState(null);
+  useDialog(!!selectedName, () => setSelectedName(null));
 
   const filteredData = useMemo(() => {
     return asmaData.filter(d => {
@@ -70,15 +74,13 @@ const AsmaPage = () => {
         className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 px-4 mt-8"
       >
         <AnimatePresence mode="popLayout">
-          {filteredData.map((name) => (
+          {filteredData.map((name, idx) => (
             <motion.div
               key={name.الرقم}
               layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              {...cardMotion(idx)}
               whileHover={{ y: -5, scale: 1.05 }}
-              onClick={() => setSelectedName(name)}
+              {...pressable(() => setSelectedName(name))}
               className="group relative cursor-pointer"
             >
               {/* Card Glow Effect */}
@@ -110,7 +112,7 @@ const AsmaPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10"
           >
             <motion.div 
@@ -120,7 +122,7 @@ const AsmaPage = () => {
             <motion.div
               initial={{ scale: 0.8, opacity: 0, y: 100 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 100 }}
+              exit={{ scale: 0.8, opacity: 0, y: 100, transition: { duration: 0.2 } }}
               className="relative w-full max-w-6xl max-h-[90vh] bg-[#fcfaf2] dark:bg-gray-950 rounded-[4rem] shadow-full overflow-hidden flex flex-col border border-gold-500/20"
             >
               {/* Modal Header */}

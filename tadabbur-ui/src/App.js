@@ -88,11 +88,14 @@ const queryClient = new QueryClient({
 const SPLASH_KEY = 'tadabbur_splash_seen';
 
 function App() {
-  // Once per visit, not on every reload
-  const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY));
+  // Greets readers once a day on the home page; a link to a surah or topic opens it straight away
+  const today = new Date().toDateString();
+  const [showSplash, setShowSplash] = useState(
+    () => window.location.pathname === '/' && localStorage.getItem(SPLASH_KEY) !== today
+  );
 
   const finishSplash = () => {
-    sessionStorage.setItem(SPLASH_KEY, '1');
+    localStorage.setItem(SPLASH_KEY, today);
     setShowSplash(false);
   };
 

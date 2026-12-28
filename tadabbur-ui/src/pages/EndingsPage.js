@@ -7,6 +7,7 @@ import endingsData from "../data/quran_endings.json";
 import insightsData from "../data/insights_data.json";
 import densityDataScraped from "../data/density_data.json";
 import revelationDataStatic from "../data/revelation_data.json";
+import PageStats from "../components/common/PageStats";
 
 // --- Virtualized Row Component for react-window v2 ---
 const ReferenceRow = ({ index, style, references }) => {
@@ -147,26 +148,7 @@ export default function EndingsPage() {
       </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {stats.map((stat, idx) => (
-          <div
-            key={idx}
-            className="bg-white dark:bg-gray-800 border border-emerald-100 dark:border-gray-700 rounded-2xl p-6 shadow-sm flex items-center justify-between transition-all hover:shadow-md"
-          >
-            <div className="space-y-1">
-              <span className="text-4xl font-serif text-gold-600 dark:text-gold-500">
-                {stat.value}
-              </span>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {stat.label}
-              </p>
-            </div>
-            <div className="p-4 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl">
-              <stat.icon className="w-8 h-8 text-emerald-700 dark:text-emerald-400" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <PageStats stats={stats} />
 
       {/* Tab Switcher */}
       <div className="flex flex-wrap gap-4 p-2 bg-sand-50/50 dark:bg-gray-900/50 rounded-2xl border border-emerald-50 dark:border-gray-800 max-w-4xl mx-auto justify-center">

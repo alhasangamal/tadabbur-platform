@@ -5,6 +5,7 @@ import { useQuranData } from "../context/QuranDataContext";
 import contrastsData from "../data/contrasts_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
 import BookmarkButton from "../components/common/BookmarkButton";
+import { cardMotion } from '../components/motion';
 
 export default function ContrastsPage() {
   const { isRtl } = useQuranData();
@@ -68,9 +69,7 @@ export default function ContrastsPage() {
             <motion.div
               layout
               key={`${item.title}-${idx}`}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
+              {...cardMotion(idx)}
               className="group bg-white dark:bg-gray-800 rounded-[4rem] overflow-hidden border border-emerald-100 dark:border-gray-700 shadow-xl hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all duration-500"
             >
               {/* Card Header Overlay */}

@@ -19,6 +19,9 @@ import {
 import cosmicData from '../data/cosmic_data.json';
 import ShareModal from '../components/common/ShareModal';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const categoryIcons = {
   'الشمس والقمر': Sun,
@@ -34,6 +37,7 @@ const categoryIcons = {
 const CosmicPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedVerse, setSelectedVerse] = useState(null);
+  useDialog(!!selectedVerse, () => setSelectedVerse(null));
   const [activeCategory, setActiveCategory] = useState('الكل');
   const [shareData, setShareData] = useState(null);
 
@@ -123,11 +127,9 @@ const CosmicPage = () => {
                 <motion.div
                   key={idx}
                   layout
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
+                  {...cardMotion(idx)}
                   whileHover={{ y: -10 }}
-                  onClick={() => setSelectedVerse(item)}
+                  {...pressable(() => setSelectedVerse(item))}
                   className="group relative"
                 >
                   {/* Glowing background */}
@@ -199,7 +201,7 @@ const CosmicPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
           >
             <motion.div 
@@ -234,7 +236,7 @@ const CosmicPage = () => {
             <motion.div
               initial={{ scale: 0.8, y: 100, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.8, y: 100, opacity: 0 }}
+              exit={{ scale: 0.8, y: 100, opacity: 0, transition: { duration: 0.2 } }}
               className="relative w-full max-w-5xl max-h-[92vh] bg-white dark:bg-gray-900 rounded-[3.5rem] shadow-full overflow-hidden flex flex-col border border-white/20 dark:border-gray-800"
             >
               {/* Header with Visual Icon */}

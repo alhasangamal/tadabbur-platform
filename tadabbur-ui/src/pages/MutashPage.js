@@ -5,6 +5,7 @@ import { useQuranData } from "../context/QuranDataContext";
 import mutashData from "../data/mutash_data.json";
 import BookmarkButton from "../components/common/BookmarkButton";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import { cardMotion } from '../components/motion';
 
 export default function MutashPage() {
   const { isRtl } = useQuranData();
@@ -65,10 +66,7 @@ export default function MutashPage() {
             <motion.div
               layout
               key={`${item.title}-${idx}`}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.5 }}
+              {...cardMotion(idx)}
               className="group glass-card overflow-hidden"
             >
               {/* Card Header Overlay */}

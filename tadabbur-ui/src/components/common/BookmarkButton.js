@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Bookmark } from 'lucide-react';
 import { useBookmarks } from '../../context/BookmarkContext';
 
@@ -18,7 +19,9 @@ export default function BookmarkButton({ item, type, className = '', showLabel =
       aria-label={active ? 'إزالة من المحفوظات' : 'حفظ في المحفوظات'}
       title={active ? 'إزالة من المحفوظات' : 'حفظ في المحفوظات'}
     >
-      <Bookmark className={`w-5 h-5 ${active ? 'fill-current' : ''}`} />
+      <motion.span className="block" initial={false} animate={active ? { scale: [1, 1.5, 0.9, 1], rotate: [0, -12, 6, 0] } : { scale: 1, rotate: 0 }} transition={{ duration: 0.5 }}>
+        <Bookmark className={`w-5 h-5 ${active ? 'fill-current' : ''}`} />
+      </motion.span>
       {showLabel && (active ? 'محفوظ' : 'حفظ في المحفوظات')}
     </button>
   );

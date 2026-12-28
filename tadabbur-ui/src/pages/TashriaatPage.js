@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Scale, BookOpen, Layers, Filter, Info } from "lucide-react";
+import { Search, Filter, Info } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import tashriaatData from "../data/tashriaat_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
 import BookmarkButton from "../components/common/BookmarkButton";
+import { cardMotion } from '../components/motion';
+import PageStats from '../components/common/PageStats';
 
 export default function TashriaatPage() {
   const { isRtl } = useQuranData();
@@ -38,13 +40,13 @@ export default function TashriaatPage() {
 
   // Stats
   const stats = useMemo(() => [
-    { label: "مبحث تشريعي", value: tashriaatData.length, icon: Scale },
-    { label: "سورة", value: new Set(tashriaatData.map(d => d.surah_name)).size, icon: BookOpen },
-    { label: "أبواب القانون", value: categories.length - 1, icon: Layers },
+    { label: "مبحث تشريعي", value: tashriaatData.length },
+    { label: "سورة", value: new Set(tashriaatData.map(d => d.surah_name)).size },
+    { label: "أبواب القانون", value: categories.length - 1 },
   ], [categories]);
 
   return (
-    <div className="space-y-12 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade">
+    <div className="space-y-10 pb-20 max-w-7xl mx-auto animate-fade">
       {/* Page Header */}
       <section className="text-center space-y-4">
         <h1 className="text-4xl md:text-5xl font-serif font-bold text-emerald-900 dark:text-emerald-300">
@@ -56,19 +58,7 @@ export default function TashriaatPage() {
       </section>
 
       {/* Stats Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {stats.map((stat, idx) => (
-          <div key={idx} className="bg-white dark:bg-gray-800 border border-emerald-100 dark:border-gray-700 rounded-2xl p-6 shadow-sm flex items-center justify-between transition-all hover:shadow-md">
-            <div className="space-y-1">
-              <span className="text-4xl font-serif text-gold-600 dark:text-gold-500">{stat.value}</span>
-              <p className="text-sm text-gray-500 dark:text-gray-400">{stat.label}</p>
-            </div>
-            <div className="p-4 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl">
-              <stat.icon className="w-8 h-8 text-emerald-700 dark:text-emerald-400" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <PageStats stats={stats} />
 
       {/* Header & Controls */}
       <DataFilterHeader 
@@ -91,10 +81,7 @@ export default function TashriaatPage() {
             <motion.div
               layout
               key={`${item.surah_name}-${item.ayah_number}-${idx}`}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.3 }}
+              {...cardMotion(idx)}
               className="group bg-white dark:bg-gray-800 rounded-3xl overflow-hidden border border-emerald-50 dark:border-gray-700 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
             >
               {/* Card Header */}

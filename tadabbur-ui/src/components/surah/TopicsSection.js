@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { API_BASE } from "../../config";
+import { Reveal } from "../motion";
 
 // Sub-component for individual topic to manage its own verse fetching
 const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
@@ -27,10 +28,10 @@ const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
     >
       <button
         onClick={() => onToggle(topic.id)}
-        className="w-full text-right p-6 px-8 flex items-center justify-between"
+        className="w-full text-right p-4 md:p-6 md:px-8 flex items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-6">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg border-2 ${
+        <div className="flex items-center gap-4 md:gap-6">
+          <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center font-bold text-lg border-2 ${
             isExpanded 
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-400 dark:border-emerald-800' 
               : 'bg-sand-50 text-gray-400 border-transparent dark:bg-gray-900'
@@ -46,7 +47,7 @@ const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
             </span>
           </div>
         </div>
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center bg-gray-50 dark:bg-gray-900 text-gray-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 bg-emerald-50 text-emerald-600 dark:bg-emerald-900/50' : ''}`}>
+        <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-gray-50 dark:bg-gray-900 text-gray-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 bg-emerald-50 text-emerald-600 dark:bg-emerald-900/50' : ''}`}>
           <ChevronDown className="w-5 h-5 text-current" />
         </div>
       </button>
@@ -90,7 +91,7 @@ const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
   );
 };
 
-export default function TopicsSection({ topics }) {
+export default function TopicsSection({ topics, isLoading }) {
   const [expandedTopic, setExpandedTopic] = useState(null);
 
   const handleToggleTopic = (topicId) => {
@@ -104,20 +105,25 @@ export default function TopicsSection({ topics }) {
         البناء المعماري الموضوعي
       </h2>
 
-      {topics.length === 0 ? (
+      {isLoading ? (
+        <div className="space-y-4" role="status" aria-label="جاري تحميل المحاور">
+          {[1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl bg-sand-200/50 dark:bg-white/5 animate-pulse" />)}
+        </div>
+      ) : topics.length === 0 ? (
         <div className="bg-sand-50 dark:bg-gray-800 rounded-2xl p-8 text-center text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-700">
           لا توجد بيانات موضوعية متوفرة لهذه السورة حالياً.
         </div>
       ) : (
         <div className="space-y-4">
           {topics.map((topic, index) => (
+            <Reveal key={topic.id} y={18} delay={Math.min(index, 4) * 0.06}>
             <TopicItem 
-              key={topic.id}
               topic={topic}
               index={index}
               isExpanded={expandedTopic === topic.id}
               onToggle={handleToggleTopic}
             />
+            </Reveal>
           ))}
         </div>
       )}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bookmark, Trash2, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useBookmarks } from '../context/BookmarkContext';
+import { itemLink } from '../utils/siteSearch';
 
 // Helper to map type to English paths
 const getCategoryPath = (type) => {
@@ -122,10 +123,10 @@ export default function BookmarksPage() {
                   <div className="mt-auto pt-4 border-t border-sand-200 dark:border-ink-light/20 flex justify-between items-center">
                     <span className="text-xs text-gray-400">{new Date(bookmark.timestamp).toLocaleDateString('ar-EG')}</span>
                     <Link 
-                      to={getCategoryPath(bookmark.type)} 
+                      to={itemLink(getCategoryPath(bookmark.type), bookmark.id.replace(/^قصة /, ''))} 
                       className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold hover:text-gold-600 transition-colors"
                     >
-                      <span>عرض القسم</span>
+                      <span>عرض التفاصيل</span>
                       <ExternalLink className="w-4 h-4" />
                     </Link>
                   </div>

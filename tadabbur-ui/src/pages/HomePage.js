@@ -1,11 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { CountUp, EASE_OUT, GirihRosette, Reveal, WordReveal } from "../components/motion";
+import { CountUp, EASE_OUT, GirihRosette, GrowBar, Reveal, WordReveal } from "../components/motion";
+import SurahRing from "../components/home/SurahRing";
+import DailyDua from "../components/home/DailyDua";
+import { useQuranData } from "../context/QuranDataContext";
+import { getLastSurah, surahLink } from "../utils/lastSurah";
 
 const VERSE = "﴿ كِتَابٌ أَنزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِّيَدَّبَّرُوا آيَاتِهِ وَلِيَتَذَكَّرَ أُولُو الْأَلْبَابِ ﴾";
+
+const OUTLINE_BUTTON = "px-5 sm:px-8 py-3 sm:py-3.5 sm:text-lg font-bold rounded-full text-white border border-white/30 hover:border-white/70 hover:bg-white/10 transition-colors duration-300";
 
 const STATS = [
   { n: [114], l: "سورة" },
@@ -76,13 +82,7 @@ function SectionTitle({ children, link }) {
           </Link>
         )}
       </Reveal>
-      <motion.div
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.1, ease: EASE_OUT }}
-        className="h-px origin-right bg-gradient-to-l from-gold-accent via-gold-accent/40 to-transparent"
-      />
+      <GrowBar className="h-px" duration={1.1} barClassName="bg-gradient-to-l from-gold-accent via-gold-accent/40 to-transparent" />
     </div>
   );
 }
@@ -105,6 +105,9 @@ function FigureList({ items, columns }) {
 }
 
 export default function HomePage() {
+  const { surahsList, loading } = useQuranData();
+  const [lastSurah] = useState(getLastSurah);
+
   return (
     <div className="w-full space-y-24 md:space-y-32 pb-20 font-sans">
       <Helmet>
@@ -115,12 +118,7 @@ export default function HomePage() {
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "منصة تدبر",
-            "url": window.location.origin,
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": `${window.location.origin}/search?q={search_term_string}`,
-              "query-input": "required name=search_term_string"
-            }
+            "url": window.location.origin
           })}
         </script>
         <script type="application/ld+json">
@@ -135,7 +133,7 @@ export default function HomePage() {
       </Helmet>
 
       {/* Hero */}
-      <section className="!mt-0 relative isolate overflow-hidden rounded-[2rem] md:rounded-[2.5rem] bg-[#04352a] px-6 py-20 md:px-16 md:py-28 text-center shadow-2xl shadow-emerald-950/20">
+      <section className="!mt-0 relative isolate overflow-hidden rounded-[2rem] md:rounded-[2.5rem] bg-[#04352a] px-6 py-14 md:px-16 md:py-28 text-center shadow-2xl shadow-emerald-950/20">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,#0a6a50,#04352a_55%,#02241d)]" />
         <div className="absolute inset-0 -z-10 girih-pattern text-gold-accent opacity-[0.06]" />
         <div className="absolute inset-0 -z-10 flex items-center justify-center rosette-halo">
@@ -155,10 +153,11 @@ export default function HomePage() {
             منصة شاملة لتدبّر القرآن: استكشف البنية العددية والمعمارية الموضوعية والأنماط اللغوية للقرآن الكريم برؤية تقنية معاصرة.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Link to="/surahs" className="btn-gold px-8 py-3.5 text-lg">تصفح السور</Link>
-            <Link to="/graph" className="px-8 py-3.5 text-lg font-bold rounded-full text-white border border-white/30 hover:border-white/70 hover:bg-white/10 transition-colors duration-300">
-              شبكة العلاقات
-            </Link>
+            {lastSurah && (
+              <Link to={surahLink(lastSurah.id, lastSurah.reading)} className="btn-gold px-8 py-3.5 text-lg">تابع سورة {lastSurah.name}</Link>
+            )}
+            <Link to="/surahs" className={lastSurah ? OUTLINE_BUTTON : "btn-gold px-8 py-3.5 text-lg"}>تصفح السور</Link>
+            <Link to="/graph" className={OUTLINE_BUTTON}>شبكة العلاقات</Link>
           </div>
         </motion.div>
       </section>
@@ -176,6 +175,16 @@ export default function HomePage() {
           </Reveal>
         ))}
       </section>
+
+      {/* Every surah at a glance */}
+      {(loading || surahsList.length > 0) && (
+        <section>
+          <SectionTitle link={{ to: "/surahs", label: "فهرس السور" }}>خريطة السور</SectionTitle>
+          {surahsList.length ? <SurahRing surahs={surahsList} /> : <div className="h-[560px] rounded-[2rem] bg-sand-200/40 dark:bg-white/5 animate-pulse" />}
+        </section>
+      )}
+
+      <DailyDua />
 
       {/* Content, each figure opening its section */}
       <section>
@@ -227,16 +236,12 @@ export default function HomePage() {
               <span className="text-lg font-bold text-ink dark:text-sand-50">{row.t}</span>
               <span className="md:order-last text-2xl font-serif font-bold text-emerald-800 dark:text-emerald-400 text-left"><CountUp value={row.c} /></span>
               <div className="col-span-2 md:col-span-1">
-                <div className="h-3 rounded-full bg-sand-200/60 dark:bg-white/10 overflow-hidden">
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1.2, delay: 0.15 + i * 0.08, ease: EASE_OUT }}
-                    style={{ width: `${(row.c / MAX_OPENING) * 100}%` }}
-                    className="h-full origin-right rounded-full bg-gradient-to-l from-emerald-800 to-emerald-500"
-                  />
-                </div>
+                <GrowBar
+                  className="h-3 rounded-full bg-sand-200/60 dark:bg-white/10 overflow-hidden"
+                  barClassName="rounded-full bg-gradient-to-l from-emerald-800 to-emerald-500"
+                  width={`${(row.c / MAX_OPENING) * 100}%`}
+                  delay={0.15 + i * 0.08}
+                />
                 <p className="mt-2 text-sm text-ink-light dark:text-sand-300">{row.e}</p>
               </div>
             </Reveal>

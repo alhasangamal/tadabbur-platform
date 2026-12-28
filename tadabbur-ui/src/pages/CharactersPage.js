@@ -10,10 +10,14 @@ import {
 } from 'lucide-react';
 import charactersData from '../data/characters_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { cardMotion } from '../components/motion';
+import { pressable } from '../utils/pressable';
+import useDialog from '../hooks/useDialog';
 
 const CharactersPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCharacter, setSelectedCharacter] = useState(null);
+  useDialog(!!selectedCharacter, () => setSelectedCharacter(null));
   const [activeCategory, setActiveCategory] = useState('الكل');
 
   const allCategories = useMemo(() => {
@@ -94,15 +98,13 @@ const CharactersPage = () => {
           layout
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
-          {filteredCharacters.map((char) => (
+          {filteredCharacters.map((char, idx) => (
             <motion.div
               key={char.الاسم_عربي}
               layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              {...cardMotion(idx)}
               whileHover={{ y: -5 }}
-              onClick={() => setSelectedCharacter(char)}
+              {...pressable(() => setSelectedCharacter(char))}
               className="group relative cursor-pointer"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-gold-500/5 rounded-[2.5rem] blur-xl opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -157,7 +159,7 @@ const CharactersPage = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 overflow-hidden"
           >
             <motion.div 
@@ -168,7 +170,7 @@ const CharactersPage = () => {
               layoutId={selectedCharacter.الاسم_عربي}
               initial={{ scale: 0.9, y: 50 }}
               animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 50 }}
+              exit={{ scale: 0.9, y: 50, transition: { duration: 0.2 } }}
               className="relative w-full max-w-5xl max-h-[90vh] bg-sand-50 dark:bg-gray-900 rounded-[3rem] shadow-full overflow-hidden flex flex-col border border-white/20"
             >
               {/* Header */}

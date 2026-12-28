@@ -17,7 +17,7 @@ export default function GlobalMp3Player() {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
-            className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 pointer-events-auto"
+            className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[100] flex items-center gap-2 pointer-events-auto"
             dir="rtl"
           >
             <button
@@ -52,7 +52,7 @@ export default function GlobalMp3Player() {
             }}
             exit={{ y: 100, opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className={`fixed bottom-0 left-0 right-0 z-[90] p-4 md:p-6 flex justify-center pointer-events-none`}
+            className={`fixed bottom-14 md:bottom-0 left-0 right-0 z-[90] p-4 md:p-6 flex justify-center pointer-events-none`}
           >
             <div 
               className={`w-full max-w-4xl shadow-2xl rounded-2xl overflow-hidden border border-emerald-500/20 pointer-events-auto ${mp3PlayerState.isMinimized ? 'invisible' : 'visible'}`}

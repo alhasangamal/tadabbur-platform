@@ -21,6 +21,14 @@ export function Reveal({ as = 'div', delay = 0, y = 24, children, ...props }) {
   );
 }
 
+/** Cards of a study page rise in as they are scrolled to, and leave quickly when filtered out. */
+export const cardMotion = (i) => ({
+  initial: { opacity: 0, y: 36 },
+  whileInView: { opacity: 1, y: 0, transition: { duration: 0.6, delay: (i % 3) * 0.08, ease: EASE_OUT } },
+  viewport: { once: true },
+  exit: { opacity: 0, scale: 0.96, transition: { duration: 0.2 } },
+});
+
 /** Reveals text word by word. Never splits inside a word: Arabic letters must stay joined. */
 export function WordReveal({ text, delay = 0, stagger = 0.12 }) {
   const words = text.split(' ');
@@ -60,4 +68,21 @@ export function CountUp({ value, duration = 1.6 }) {
   }, [inView, reduced, value, duration]);
 
   return <span ref={ref} className="tabular-nums">{format(value)}</span>;
+}
+
+/**
+ * A bar that grows from the right when its track scrolls into view.
+ * The track is what gets observed: a bar at scaleX(0) has no area, so the
+ * browser may never report it as visible.
+ */
+export function GrowBar({ className = '', barClassName = '', width = '100%', duration = 1.2, delay = 0 }) {
+  return (
+    <motion.div initial="hidden" whileInView="shown" viewport={{ once: true }} className={className}>
+      <motion.div
+        variants={{ hidden: { scaleX: 0 }, shown: { scaleX: 1, transition: { duration, delay, ease: EASE_OUT } } }}
+        style={{ width }}
+        className={`h-full origin-right ${barClassName}`}
+      />
+    </motion.div>
+  );
 }
