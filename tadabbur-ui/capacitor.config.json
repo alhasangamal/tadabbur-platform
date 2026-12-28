@@ -1,0 +1,8 @@
+{
+  "appId": "com.tadabbur.app",
+  "appName": "منصة تدبر",
+  "webDir": "build",
+  "server": {
+    "androidScheme": "https"
+  }
+}

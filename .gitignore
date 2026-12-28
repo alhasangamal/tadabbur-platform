@@ -22,7 +22,9 @@ venv/
 Thumbs.db
 
 # Mobile App / Capacitor / Android
-tadabbur-ui/android/
-tadabbur-ui/capacitor.config.json
 *.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
 

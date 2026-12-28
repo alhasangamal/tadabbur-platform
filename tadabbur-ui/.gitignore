@@ -23,8 +23,6 @@ yarn-debug.log*
 yarn-error.log*
 
 # Capacitor / Android / Mobile resources
-/android/
-/capacitor.config.json
 /resources/
 /*.apk
 

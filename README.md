@@ -178,6 +178,7 @@ flowchart LR
 ```text
 tadabbur-platform
 ├── tadabbur-ui                 React app
+│   ├── android                 Android project (Capacitor)
 │   ├── public/data             surahs, topics and graph as JSON
 │   ├── scripts                 search index builder
 │   └── src
@@ -217,19 +218,22 @@ npm start
 
 ### بناء تطبيق أندرويد
 
-مشروع أندرويد (`tadabbur-ui/android` و`capacitor.config.json`) محفوظ خارج المستودع حاليًا، فلا يكفي نسخ المستودع لبناء التطبيق. إذا كان المشروع لديك، فأنت بحاجة إلى JDK 21 وAndroid SDK 36:
+مشروع أندرويد في `tadabbur-ui/android`. تحتاج إلى JDK 21 وAndroid SDK 36، مع ضبط `JAVA_HOME` و`ANDROID_HOME`:
 
 </div>
 
 ```bash
 cd tadabbur-ui
+npm install
 npm run build
-npx cap copy android
+npx cap sync android
 cd android
 ./gradlew assembleRelease    # app/build/outputs/apk/release/app-release.apk
 ```
 
 <div dir="rtl">
+
+يُوقَّع الملف بمفتاح التجربة، وهو كافٍ للتثبيت المباشر. للنشر على Google Play، ضع بيانات مفتاحك في `android/keystore.properties` (مستبعد من Git).
 
 ### الخلفية وقاعدة البيانات
 
