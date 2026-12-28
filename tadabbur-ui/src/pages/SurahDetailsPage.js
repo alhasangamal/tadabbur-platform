@@ -3,10 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Helmet } from "react-helmet-async";
-import axios from "axios";
 import { useQuranData } from "../context/QuranDataContext";
 import { ArrowLeft, ArrowRight, BookOpen, MapPin, Moon, ChevronDown, BookMarked, BookOpenCheck, Headphones, Play } from "lucide-react";
-import { API_BASE } from "../config";
+import { loadTopics } from "../utils/siteData";
 import { useMp3Quran } from "../context/Mp3QuranContext";
 import AudioTafsirSection from "../components/AudioTafsirSection";
 import MushafReadingSection from "../components/surah/MushafReadingSection";
@@ -112,14 +111,9 @@ function SurahDetails({ id }) {
     }
   };
 
-  // API_BASE is imported from config
-
   const { data: topics = [], isLoading: topicsLoading } = useQuery({
     queryKey: ['surah-topics', id],
-    queryFn: async () => {
-      const res = await axios.get(`${API_BASE}/surahs/${id}/topics`);
-      return res.data.topics || [];
-    },
+    queryFn: () => loadTopics(Number(id)),
     staleTime: 1000 * 60 * 30, // 30 mins cache
   });
 

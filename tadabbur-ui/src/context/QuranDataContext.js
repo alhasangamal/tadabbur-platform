@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
-import axios from 'axios';
-import { API_BASE } from '../config';
+import { loadGraph, loadSurahs } from '../utils/siteData';
 
 const QuranDataContext = createContext();
 
@@ -60,8 +59,7 @@ export const QuranDataProvider = ({ children }) => {
     setLoading(true);
     setError(null);
     try {
-      const { data } = await axios.get(`${API_BASE}/surahs`);
-      const list = data || [];
+      const list = await loadSurahs();
       const dict = Object.fromEntries(list.map(s => [s.id, s]));
       setSurahs(dict);
       setSurahsList(list);
@@ -86,9 +84,7 @@ export const QuranDataProvider = ({ children }) => {
     setGraphLoading(true);
     setGraphError(null);
     try {
-      const { data } = await axios.get(`${API_BASE}/graph`);
-      // The API can answer 200 with no nodes; never cache that as a valid graph
-      if (!data?.nodes?.length) throw new Error(data?.error || "Empty graph received");
+      const data = await loadGraph();
       setGraphData(data);
       writeCache(CACHE_KEY_GRAPH, { data });
     } catch (err) {

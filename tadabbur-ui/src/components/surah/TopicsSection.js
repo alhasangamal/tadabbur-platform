@@ -1,22 +1,10 @@
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
-import { ChevronDown, Loader2 } from "lucide-react";
-import { API_BASE } from "../../config";
+import { ChevronDown } from "lucide-react";
 import { Reveal } from "../motion";
 
-// Sub-component for individual topic to manage its own verse fetching
 const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
-  const { data: verses = [], isLoading: versesLoading } = useQuery({
-    queryKey: ['topic-verses', topic.id],
-    queryFn: async () => {
-      const res = await axios.get(`${API_BASE}/topics/${topic.id}/verses`);
-      return res.data?.verses || [];
-    },
-    enabled: isExpanded, // Only fetch if this topic is expanded
-    staleTime: 1000 * 60 * 60, // 1 hour cache
-  });
+  const { verses } = topic;
 
   return (
     <div
@@ -61,11 +49,6 @@ const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
             className="overflow-hidden"
           >
             <div className="p-8 pt-2 border-t border-gray-50 dark:border-gray-700/50 bg-sand-50/50 dark:bg-gray-900/20">
-              {versesLoading ? (
-                <div className="flex justify-center p-8">
-                  <Loader2 className="w-8 h-8 text-gold-500 animate-spin" />
-                </div>
-              ) : (
                 <div className="space-y-6">
                   {verses.length > 0 ? (
                     verses.map((v, i) => (
@@ -82,7 +65,6 @@ const TopicItem = ({ topic, index, isExpanded, onToggle }) => {
                     <p className="text-gray-500 text-center">لا يوجد نصوص آيات مسجلة لهذا المقطع</p>
                   )}
                 </div>
-              )}
             </div>
           </motion.div>
         )}

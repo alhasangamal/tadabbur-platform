@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useQuranData } from '../context/QuranDataContext';
 import { API_BASE } from '../config';
@@ -31,6 +31,11 @@ export default function AboutPage() {
   });
   const [status, setStatus] = useState('idle');
   const [errorMessage, setErrorMessage] = useState('');
+
+  // The contact form is all that needs the server; wake it while the visitor writes
+  useEffect(() => {
+    fetch(`${API_BASE}/health`).catch(() => {});
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

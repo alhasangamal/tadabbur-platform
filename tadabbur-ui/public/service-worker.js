@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tadabbur-cache-v3';
+const CACHE_NAME = 'tadabbur-cache-v4';
 const SHELL = '/index.html';
 const PRECACHE = [SHELL, '/manifest.json', '/favicon.ico', '/logo192.png', '/logo512.png'];
 // Build files carry a hash of their content in the name, so a cached copy is never outdated
@@ -51,6 +51,20 @@ async function openAsset(event) {
   return response;
 }
 
+// Surahs, topics and graph: fresh when online, the last copy when not
+async function openData(event) {
+  try {
+    const response = await fetch(event.request);
+    if (response.ok && !isHtml(response)) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)));
+    }
+    return response;
+  } catch (error) {
+    return (await caches.match(event.request)) || Response.error();
+  }
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
@@ -60,6 +74,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(openPage(event));
   } else if (HASHED_ASSET.test(url.pathname)) {
     event.respondWith(openAsset(event));
+  } else if (url.pathname.startsWith('/data/')) {
+    event.respondWith(openData(event));
   } else if (PRECACHE.includes(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => (await caches.match(request)) || Response.error()));
   }

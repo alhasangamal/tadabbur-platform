@@ -1,37 +1,25 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useQuranData } from "../../context/QuranDataContext";
 import { getRelationLabel } from "./relationLabels";
-import { API_BASE } from "../../config";
+import { loadVerses, relationsOf } from "../../utils/siteData";
 
 export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRtl }) {
-  const { theme } = useQuranData();
+  const { theme, surahs, graphData } = useQuranData();
   const isLight = theme !== 'dark';
   const navigate = useNavigate();
-  const [relations, setRelations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const relations = useMemo(() => relationsOf(graphData, entity.id), [graphData, entity.id]);
   const [expandedRel, setExpandedRel] = useState(null);
   const [versesData, setVersesData] = useState({});
   const [versesLoading, setVersesLoading] = useState(false);
-  const [surahMap, setSurahMap] = useState({});
-
-  // API_BASE is imported from config
-
-  // Fetch surah names map once
-  useEffect(() => {
-    axios.get(`${API_BASE}/surahs/map`)
-      .then(res => setSurahMap(res.data))
-      .catch(() => {});
-  }, []);
 
   // Format "6:71" → "الأنعام:71"
   const fmtRef = (ref) => {
     const parts = ref.trim().split(':');
     const sNum = parts[0];
-    const sName = surahMap[sNum] || sNum;
+    const sName = surahs[sNum]?.name_ar || sNum;
     return `${sName}:${parts[1]}`;
   };
 
@@ -41,19 +29,6 @@ export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRt
   };
 
   useEffect(() => {
-    if (!entity) return;
-    const fetchRels = async () => {
-      setLoading(true);
-      try {
-        const res = await axios.get(`${API_BASE}/graph/entity/${entity.id}`);
-        setRelations(res.data.relations || []);
-      } catch (err) {
-        console.error("Error fetching entity relationships:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRels();
     setExpandedRel(null);
     setVersesData({});
   }, [entity]);
@@ -68,8 +43,8 @@ export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRt
     if (evidenceNotes && !versesData[relIndex]) {
       setVersesLoading(true);
       try {
-        const res = await axios.get(`${API_BASE}/verses/by-keys`, { params: { keys: evidenceNotes } });
-        setVersesData(prev => ({ ...prev, [relIndex]: res.data.verses || [] }));
+        const verses = await loadVerses(evidenceNotes);
+        setVersesData(prev => ({ ...prev, [relIndex]: verses }));
       } catch (err) {
         console.error("Error fetching verses:", err);
       } finally {
@@ -155,11 +130,7 @@ export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRt
 
       {/* Relationships Body */}
       <div style={{ padding: '4px 0', overflowY: 'auto', maxHeight: 'calc(55vh - 60px)' }}>
-        {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
-            <Loader2 className="w-6 h-6 animate-spin" style={{ color: '#c9a84c' }} />
-          </div>
-        ) : relations.length === 0 ? (
+        {relations.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 24, color: (isLight ? '#5b5b78' : '#a9b4c6'), fontSize: '0.98rem' }}>
             لا توجد علاقات مسجلة
           </div>
@@ -244,7 +215,7 @@ export default function GraphSidePanel({ entity, onClose, typeConfig, lang, isRt
                                 marginLeft: 4,
                                 direction: 'ltr',
                               }}>
-                                {v.surah_name}:{v.ayah_key?.split(':')[1]}
+                                {fmtRef(v.ayah_key)}
                               </span>
                               <span style={{
                                 fontFamily: "'Amiri', serif",

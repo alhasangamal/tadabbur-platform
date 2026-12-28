@@ -85,6 +85,14 @@ cd tadabbur-data/Scripts
 uvicorn main:app --reload
 ```
 
+بيانات السور والمحاور والشبكة منشورة مع الموقع في `tadabbur-ui/public/data`، فلا تنتظر الصفحات السيرفر.
+بعد أي تعديل في قاعدة البيانات أعد توليدها ثم ارفعها:
+
+```bash
+cd tadabbur-data/Scripts
+python export_static.py
+```
+
 ---
 
 ## 🤝 المطور
