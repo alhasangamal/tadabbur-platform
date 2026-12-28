@@ -5,6 +5,7 @@ import {
   Moon,
   Sun,
   Book,
+  Bookmark,
   Network,
   Library,
   History,
@@ -24,13 +25,21 @@ import {
   FlaskConical,
   Scroll,
   Binary,
-  Church,
+  MoonStar,
   Shield,
 } from 'lucide-react';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { t } from '../../locales';
-import StatsFooter from './StatsFooter';
 
+
+// Glides to whichever desktop nav item is active
+const NavUnderline = () => (
+  <motion.span
+    layoutId="nav-underline"
+    className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-emerald-500"
+    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+  />
+);
 
 const AppLayout = ({ children }) => {
   const { theme, toggleTheme, lang, isRtl } = useQuranData();
@@ -118,6 +127,7 @@ const AppLayout = ({ children }) => {
     setStoriesMenuOpen(false);
     setScienceMenuOpen(false);
     setMobileMenuOpen(false);
+    setWorshipMenuOpen(false);
   };
 
   const closeDesktopMenus = () => {
@@ -188,7 +198,7 @@ const AppLayout = ({ children }) => {
 
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-[var(--glass)] border-b border-[var(--glass-border)] shadow-[var(--glass-shadow)] transition-colors duration-300 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center gap-3 h-20 md:hidden w-full">
+          <div className="flex justify-between items-center gap-3 h-20 xl:hidden w-full">
             <button
               onClick={toggleTheme}
               className="p-2 text-gray-500 dark:text-gray-400 hover:text-gold-600 dark:hover:text-gold-400 transition-colors shrink-0"
@@ -221,7 +231,7 @@ const AppLayout = ({ children }) => {
             </button>
           </div>
 
-          <div className="hidden md:flex justify-between items-center gap-3 h-20">
+          <div className="hidden xl:flex justify-between items-center gap-3 h-20">
             <Link
               to="/"
               className="flex min-w-0 items-center gap-1.5 sm:gap-2 group shrink-0"
@@ -245,14 +255,15 @@ const AppLayout = ({ children }) => {
                     key={link.path}
                     to={link.path}
                     onClick={closeDesktopMenus}
-                    className={`flex items-center gap-1.5 2xl:gap-2 font-medium transition-all text-[13px] 2xl:text-sm ${
+                    className={`relative flex items-center gap-1.5 2xl:gap-2 font-medium transition-all text-[13px] 2xl:text-sm ${
                       active
-                        ? 'text-emerald-700 dark:text-emerald-400 border-b-2 border-emerald-500'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                     } py-2 px-1.5 2xl:px-0`}
                   >
                     <link.icon className="w-4 h-4" />
                     <span>{t(lang, link.name)}</span>
+                    {active && <NavUnderline />}
                   </Link>
                 );
               })}
@@ -267,15 +278,16 @@ const AppLayout = ({ children }) => {
                     setWorshipMenuOpen(false);
                   }}
                   onClick={() => setJurisMenuOpen((open) => !open)}
-                  className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 border-b-2 text-[13px] 2xl:text-sm ${
+                  className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 text-[13px] 2xl:text-sm ${
                     isJurisActive
-                      ? 'text-emerald-700 dark:text-emerald-400 border-emerald-500'
-                      : 'text-gray-600 dark:text-gray-400 border-transparent hover:text-emerald-600 dark:hover:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
                   <Gavel className="w-4 h-4" />
                   <span>الأحكام</span>
                   <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${jurisMenuOpen ? 'rotate-180' : ''}`} />
+                  {isJurisActive && <NavUnderline />}
                 </button>
 
                 <AnimatePresence>
@@ -319,15 +331,16 @@ const AppLayout = ({ children }) => {
                     setWorshipMenuOpen(false);
                   }}
                   onClick={() => setRhetoricMenuOpen((open) => !open)}
-                  className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 border-b-2 text-[13px] 2xl:text-sm ${
+                  className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 text-[13px] 2xl:text-sm ${
                     isRhetoricActive
-                      ? 'text-emerald-700 dark:text-emerald-400 border-emerald-500'
-                      : 'text-gray-600 dark:text-gray-400 border-transparent hover:text-emerald-600 dark:hover:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>البلاغة</span>
                   <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${rhetoricMenuOpen ? 'rotate-180' : ''}`} />
+                  {isRhetoricActive && <NavUnderline />}
                 </button>
 
                 <AnimatePresence>
@@ -371,15 +384,16 @@ const AppLayout = ({ children }) => {
                     setWorshipMenuOpen(false);
                   }}
                   onClick={() => setStoriesMenuOpen((open) => !open)}
-                  className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 border-b-2 text-[13px] 2xl:text-sm ${
+                  className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 text-[13px] 2xl:text-sm ${
                     isStoriesActive
-                      ? 'text-emerald-700 dark:text-emerald-400 border-emerald-500'
-                      : 'text-gray-600 dark:text-gray-400 border-transparent hover:text-emerald-600 dark:hover:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
                   <Library className="w-4 h-4" />
                   <span>القصص</span>
                   <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${storiesMenuOpen ? 'rotate-180' : ''}`} />
+                  {isStoriesActive && <NavUnderline />}
                 </button>
 
                 <AnimatePresence>
@@ -423,15 +437,16 @@ const AppLayout = ({ children }) => {
                     setWorshipMenuOpen(false);
                   }}
                   onClick={() => setScienceMenuOpen((open) => !open)}
-                  className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 border-b-2 text-[13px] 2xl:text-sm ${
+                  className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 text-[13px] 2xl:text-sm ${
                     isScienceActive
-                      ? 'text-emerald-700 dark:text-emerald-400 border-emerald-500'
-                      : 'text-gray-600 dark:text-gray-400 border-transparent hover:text-emerald-600 dark:hover:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
                   <FlaskConical className="w-4 h-4" />
                   <span>العلوم</span>
                   <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${scienceMenuOpen ? 'rotate-180' : ''}`} />
+                  {isScienceActive && <NavUnderline />}
                 </button>
 
                 <AnimatePresence>
@@ -475,15 +490,16 @@ const AppLayout = ({ children }) => {
                     setScienceMenuOpen(false);
                   }}
                   onClick={() => setWorshipMenuOpen((open) => !open)}
-                  className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 border-b-2 text-[13px] 2xl:text-sm ${
+                  className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all py-2 px-1.5 2xl:px-0 text-[13px] 2xl:text-sm ${
                     isWorshipActive
-                      ? 'text-emerald-700 dark:text-emerald-400 border-emerald-500'
-                      : 'text-gray-600 dark:text-gray-400 border-transparent hover:text-emerald-600 dark:hover:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
-                  <Church className="w-4 h-4" />
+                  <MoonStar className="w-4 h-4" />
                   <span>العبادات</span>
                   <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${worshipMenuOpen ? 'rotate-180' : ''}`} />
+                  {isWorshipActive && <NavUnderline />}
                 </button>
 
                 <AnimatePresence>
@@ -520,18 +536,28 @@ const AppLayout = ({ children }) => {
               <Link
                 to="/about"
                 onClick={closeDesktopMenus}
-                className={`flex items-center gap-1 2xl:gap-2 font-medium transition-all text-[13px] 2xl:text-sm ${
+                className={`relative flex items-center gap-1 2xl:gap-2 font-medium transition-all text-[13px] 2xl:text-sm ${
                   location.pathname === '/about'
-                    ? 'text-emerald-700 dark:text-emerald-400 border-b-2 border-emerald-500'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : 'text-gray-600 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400'
                 } py-2 px-1.5 2xl:px-0`}
               >
                 <User className="w-4 h-4" />
                 <span>{t(lang, 'about')}</span>
+                {location.pathname === '/about' && <NavUnderline />}
               </Link>
             </nav>
 
             <div className="shrink-0 flex items-center gap-2 md:gap-4">
+              <Link
+                to="/bookmarks"
+                onClick={closeDesktopMenus}
+                className={`p-2 transition-colors hover:text-gold-600 dark:hover:text-gold-400 ${location.pathname === '/bookmarks' ? 'text-gold-600 dark:text-gold-400' : 'text-gray-500 dark:text-gray-400'}`}
+                title={t(lang, 'bookmarks')}
+                aria-label={t(lang, 'bookmarks')}
+              >
+                <Bookmark className="w-5 h-5" />
+              </Link>
               <button
                 onClick={toggleTheme}
                 className="p-2 text-gray-500 dark:text-gray-400 hover:text-gold-600 dark:hover:text-gold-400 transition-colors"
@@ -550,7 +576,7 @@ const AppLayout = ({ children }) => {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
-              className="md:hidden overflow-hidden border-t border-emerald-100 dark:border-gray-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg"
+              className="xl:hidden overflow-hidden border-t border-emerald-100 dark:border-gray-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg"
             >
               <nav className="p-4 space-y-1 max-h-[70vh] overflow-y-auto">
                 {navLinks.map((link) => (
@@ -573,7 +599,20 @@ const AppLayout = ({ children }) => {
                 {renderMobileAccordion('البلاغة', '', Sparkles, mobileRhetoricOpen, setMobileRhetoricOpen, rhetoricLinks, isRhetoricActive)}
                 {renderMobileAccordion('القصص', '', Library, mobileStoriesOpen, setMobileStoriesOpen, storiesLinks, isStoriesActive)}
                 {renderMobileAccordion('العلوم', '', FlaskConical, mobileScienceOpen, setMobileScienceOpen, scienceLinks, isScienceActive)}
-                {renderMobileAccordion('العبادات', '', Church, mobileWorshipOpen, setMobileWorshipOpen, worshipLinks, isWorshipActive)}
+                {renderMobileAccordion('العبادات', '', MoonStar, mobileWorshipOpen, setMobileWorshipOpen, worshipLinks, isWorshipActive)}
+
+                <Link
+                  to="/bookmarks"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-medium ${
+                    location.pathname === '/bookmarks'
+                      ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold'
+                      : 'text-gray-600 dark:text-gray-400 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <Bookmark className="w-4 h-4" />
+                  <span>{t(lang, 'bookmarks')}</span>
+                </Link>
 
                 <Link
                   to="/about"
@@ -597,8 +636,11 @@ const AppLayout = ({ children }) => {
         {children}
       </main>
 
-
-      {location.pathname === '/' && <StatsFooter />}
+      {location.pathname === '/' && (
+        <footer className="mt-12 pb-6 px-4 text-center text-sm font-serif text-gray-500 dark:text-gray-400">
+          {lang === 'ar' ? 'هذا العمل خالص لوجه الله تعالى - صدقة جارية' : 'This work is for the sake of Allah - Sadaqah Jariyah'}
+        </footer>
+      )}
 
       <AnimatePresence>
         {/* showScroll handled by BackToTop component */}

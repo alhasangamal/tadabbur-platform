@@ -6,14 +6,36 @@ const QuranDataContext = createContext();
 
 export const useQuranData = () => useContext(QuranDataContext);
 
-const CACHE_KEY_SURAHS = 'tadabbur_cache_surahs';
+const CACHE_KEY_SURAHS = 'tadabbur_cache_surahs_v2';
 const CACHE_KEY_GRAPH = 'tadabbur_cache_graph';
 const CACHE_EXPIRY = 1000 * 60 * 60 * 24; // 24 hours
+
+const EMPTY_GRAPH = { nodes: [], links: [] };
+
+const readCache = (key) => {
+  try {
+    const cached = JSON.parse(localStorage.getItem(key));
+    return cached && Date.now() - cached.timestamp < CACHE_EXPIRY ? cached : null;
+  } catch (e) {
+    console.error("Cache parsing error", e);
+    return null;
+  }
+};
+
+const writeCache = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...value, timestamp: Date.now() }));
+  } catch (e) {
+    console.error("Cache write error", e); // e.g. storage full or blocked
+  }
+};
 
 export const QuranDataProvider = ({ children }) => {
   const [surahs, setSurahs] = useState({});
   const [surahsList, setSurahsList] = useState([]);
-  const [graphData, setGraphData] = useState({ nodes: [], links: [] });
+  const [graphData, setGraphData] = useState(EMPTY_GRAPH);
+  const [graphLoading, setGraphLoading] = useState(true);
+  const [graphError, setGraphError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
@@ -25,67 +47,56 @@ export const QuranDataProvider = ({ children }) => {
 
   const lang = 'ar';
 
-  const fetchAllData = useCallback(async (force = false) => {
-    // Try to load from cache first
-    if (!force) {
-      const cachedSurahs = localStorage.getItem(CACHE_KEY_SURAHS);
-      const cachedGraph = localStorage.getItem(CACHE_KEY_GRAPH);
-      
-      if (cachedSurahs && cachedGraph) {
-        try {
-          const s = JSON.parse(cachedSurahs);
-          const g = JSON.parse(cachedGraph);
-          if (Date.now() - s.timestamp < CACHE_EXPIRY) {
-            setSurahs(s.dict);
-            setSurahsList(s.list);
-            setGraphData(g.data);
-            setLoading(false);
-            setError(null);
-            return; // Skip API call if cache is valid to prevent lag
-          }
-        } catch (e) {
-          console.error("Cache parsing error", e);
-        }
-      }
+  const fetchSurahs = useCallback(async (force = false) => {
+    const cached = force ? null : readCache(CACHE_KEY_SURAHS);
+    if (cached?.list?.length) {
+      setSurahs(cached.dict);
+      setSurahsList(cached.list);
+      setError(null);
+      setLoading(false);
+      return;
     }
 
     setLoading(true);
     setError(null);
     try {
-      // 1. Fetch lightweight surahs first so the index page renders immediately
-      const surahsRes = await axios.get(`${API_BASE}/surahs`);
-      const surahsArray = surahsRes.data || [];
-      const surahsDict = {};
-      surahsArray.forEach(s => {
-        surahsDict[s.id] = s;
-      });
-
-      setSurahs(surahsDict);
-      setSurahsList(surahsArray);
-      setLoading(false); // Turn off main loading spinner once surahs are ready
-
-      // 2. Fetch the heavy graph data in the background
-      const graphRes = await axios.get(`${API_BASE}/graph`).catch((err) => {
-        console.error("Failed to fetch graph data in background:", err);
-        return { data: { nodes: [], links: [] } };
-      });
-      setGraphData(graphRes.data || { nodes: [], links: [] });
-
-      // Save both to cache
-      localStorage.setItem(CACHE_KEY_SURAHS, JSON.stringify({
-        dict: surahsDict,
-        list: surahsArray,
-        timestamp: Date.now()
-      }));
-      localStorage.setItem(CACHE_KEY_GRAPH, JSON.stringify({
-        data: graphRes.data,
-        timestamp: Date.now()
-      }));
-
+      const { data } = await axios.get(`${API_BASE}/surahs`);
+      const list = data || [];
+      const dict = Object.fromEntries(list.map(s => [s.id, s]));
+      setSurahs(dict);
+      setSurahsList(list);
+      if (list.length) writeCache(CACHE_KEY_SURAHS, { dict, list });
     } catch (err) {
       console.error("Data fetch error:", err);
       setError(err.message || "Failed to load Quran data");
+    } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const fetchGraph = useCallback(async (force = false) => {
+    const cached = force ? null : readCache(CACHE_KEY_GRAPH);
+    if (cached?.data?.nodes?.length) {
+      setGraphData(cached.data);
+      setGraphError(null);
+      setGraphLoading(false);
+      return;
+    }
+
+    setGraphLoading(true);
+    setGraphError(null);
+    try {
+      const { data } = await axios.get(`${API_BASE}/graph`);
+      // The API can answer 200 with no nodes; never cache that as a valid graph
+      if (!data?.nodes?.length) throw new Error(data?.error || "Empty graph received");
+      setGraphData(data);
+      writeCache(CACHE_KEY_GRAPH, { data });
+    } catch (err) {
+      console.error("Failed to fetch graph data:", err);
+      setGraphData(EMPTY_GRAPH);
+      setGraphError(err.message || "Failed to load graph data");
+    } finally {
+      setGraphLoading(false);
     }
   }, []);
 
@@ -96,8 +107,10 @@ export const QuranDataProvider = ({ children }) => {
   }, [theme]);
 
   useEffect(() => {
-    fetchAllData();
-  }, [fetchAllData]);
+    localStorage.removeItem('tadabbur_cache_surahs'); // held the wrong surah names
+    // Surahs first, so the index renders without waiting for the heavier graph
+    fetchSurahs().then(() => fetchGraph());
+  }, [fetchSurahs, fetchGraph]);
 
   const toggleTheme = useCallback(() => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
@@ -107,14 +120,17 @@ export const QuranDataProvider = ({ children }) => {
     surahs,
     surahsList,
     graphData,
+    graphLoading,
+    graphError,
     loading,
     error,
     theme,
     toggleTheme,
     lang,
     isRtl: true,
-    refreshData: () => fetchAllData(true)
-  }), [surahs, surahsList, graphData, loading, error, theme, toggleTheme, fetchAllData]);
+    refreshData: () => fetchSurahs(true),
+    refreshGraph: () => fetchGraph(true)
+  }), [surahs, surahsList, graphData, graphLoading, graphError, loading, error, theme, toggleTheme, fetchSurahs, fetchGraph]);
 
   return (
     <QuranDataContext.Provider value={value}>

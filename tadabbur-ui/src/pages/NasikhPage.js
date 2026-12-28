@@ -4,6 +4,7 @@ import { ArrowLeftRight, BookOpen, Layers, AlertCircle } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import nasikhData from "../data/nasikh_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import BookmarkButton from "../components/common/BookmarkButton";
 
 export default function NasikhPage() {
   const { isRtl } = useQuranData();
@@ -110,10 +111,7 @@ export default function NasikhPage() {
                     </span>
                   ))}
                 </div>
-                <div className="flex items-center gap-2">
-                   <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                   <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Case Verified</span>
-                </div>
+                <BookmarkButton item={{ title: item.title, explanation: item.explanation }} type="الناسخ والمنسوخ" />
               </div>
 
               {/* Card Body */}

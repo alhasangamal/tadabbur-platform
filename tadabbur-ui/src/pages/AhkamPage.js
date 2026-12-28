@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Gavel, BookOpen, Layers, Filter, CheckCircle2 } from "lucide-react";
+import { Search, Gavel, BookOpen, Layers, Filter } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import ahkamData from "../data/ahkam_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import BookmarkButton from "../components/common/BookmarkButton";
 
 export default function AhkamPage() {
   const { isRtl } = useQuranData();
@@ -108,9 +109,7 @@ export default function AhkamPage() {
                     </span>
                   ))}
                 </div>
-                <div className="text-emerald-200 group-hover:text-emerald-500 transition-colors hidden sm:block">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
+                <BookmarkButton item={{ title: item.short_text, ayah_text: item.ayah_text, explanation: item.explanation }} type="الأحكام" />
               </div>
 
               {/* Card Body */}

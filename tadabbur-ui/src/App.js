@@ -1,8 +1,11 @@
 import React, { useState, Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { MotionConfig } from "framer-motion";
 import AppLayout from "./components/layout/AppLayout";
 import SplashScreen from "./components/layout/SplashScreen";
+import PageTransition from "./components/layout/PageTransition";
+import PageMeta from "./components/common/PageMeta";
 import PageLoader from "./components/common/PageLoader";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import { QuranDataProvider, useQuranData } from "./context/QuranDataContext";
@@ -40,6 +43,7 @@ const AsbabPage = lazy(() => import("./pages/AsbabPage"));
 const DuasPage = lazy(() => import("./pages/DuasPage"));
 const AsmaPage = lazy(() => import("./pages/AsmaPage"));
 const HisnMuslimPage = lazy(() => import("./pages/HisnMuslimPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function ThemedToaster() {
   const { theme } = useQuranData();
@@ -81,22 +85,33 @@ const queryClient = new QueryClient({
   },
 });
 
+const SPLASH_KEY = 'tadabbur_splash_seen';
+
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  // Once per visit, not on every reload
+  const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY));
+
+  const finishSplash = () => {
+    sessionStorage.setItem(SPLASH_KEY, '1');
+    setShowSplash(false);
+  };
 
   return (
+    <MotionConfig reducedMotion="user">
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
         <QuranDataProvider>
           <AudioProvider>
             <Mp3QuranProvider>
               <BookmarkProvider>
-                {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+                {showSplash && <SplashScreen onComplete={finishSplash} />}
               <Router>
                 <ThemedToaster />
+                <PageMeta />
                 <AppLayout>
                   <ErrorBoundary>
                     <Suspense fallback={<PageLoader />}>
+                      <PageTransition>
                       <Routes>
                         <Route path="/" element={<HomePage />} />
                         <Route path="/graph" element={<GraphPage />} />
@@ -121,8 +136,9 @@ function App() {
                         <Route path="/hisnmuslim" element={<HisnMuslimPage />} />
                         <Route path="/endings" element={<EndingsPage />} />
                         <Route path="/about" element={<AboutPage />} />
-                        <Route path="*" element={<HomePage />} />
+                        <Route path="*" element={<NotFoundPage />} />
                       </Routes>
+                      </PageTransition>
                     </Suspense>
                   </ErrorBoundary>
                 </AppLayout>
@@ -137,6 +153,7 @@ function App() {
         </QuranDataProvider>
       </HelmetProvider>
     </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

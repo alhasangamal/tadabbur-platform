@@ -4,6 +4,7 @@ import { Search, Scale, BookOpen, Layers, Filter, Info } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import tashriaatData from "../data/tashriaat_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import BookmarkButton from "../components/common/BookmarkButton";
 
 export default function TashriaatPage() {
   const { isRtl } = useQuranData();
@@ -109,9 +110,7 @@ export default function TashriaatPage() {
                     </span>
                   ))}
                 </div>
-                <div className="text-emerald-200 group-hover:text-gold-500 transition-colors hidden sm:block">
-                  <Scale className="w-5 h-5" />
-                </div>
+                <BookmarkButton item={{ title: item.title, explanation: item.explanation }} type="التشريعات" />
               </div>
 
               {/* Card Body */}

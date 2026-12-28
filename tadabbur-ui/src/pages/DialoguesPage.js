@@ -7,12 +7,12 @@ import {
   X, 
   Sparkles, 
   ScrollText,
-  Bookmark,
   ChevronLeft,
   Hash
 } from 'lucide-react';
 import dialoguesData from '../data/dialogues_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import BookmarkButton from '../components/common/BookmarkButton';
 
 const DialoguesPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -241,13 +241,7 @@ const DialoguesPage = () => {
               
               {/* Footer */}
               <div className="p-6 bg-white/50 dark:bg-gray-800/50 flex justify-center border-t border-emerald-50 dark:border-gray-800">
-                <button 
-                  onClick={() => setSelectedDialogue(null)}
-                  className="px-10 py-3 bg-emerald-800 hover:bg-emerald-700 text-white rounded-full font-bold shadow-xl transition-all flex items-center gap-2"
-                >
-                  <Bookmark className="w-4 h-4" />
-                  حفظ في المفضلة
-                </button>
+                <BookmarkButton item={{ title: selectedDialogue.الحوار, ayah_text: selectedDialogue.النص, explanation: selectedDialogue.الغرض }} type="الحوارات" showLabel />
               </div>
             </motion.div>
           </motion.div>

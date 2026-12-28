@@ -24,6 +24,8 @@ module.exports = {
           400: '#facc15',
           300: '#fde047',
           200: '#fef08a',
+          100: '#fdf6dc',
+          50: '#fefbf0',
           light: '#fef08a',
           accent: '#d4af37', // Classic metallic gold
         },
@@ -57,6 +59,7 @@ module.exports = {
         'pattern-islamic': "url('/assets/images/pattern.png')", // We can add this later or use CSS pattern
       },
       animation: {
+        'fade': 'fadeIn 0.5s ease-out',
         'fade-in': 'fadeIn 0.5s ease-out',
         'slide-up': 'slideUp 0.6s ease-out',
         'slow-spin': 'spin 12s linear infinite',

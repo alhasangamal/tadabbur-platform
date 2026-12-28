@@ -1,10 +1,11 @@
-import React, { useState, useCallback, useRef, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import ForceGraph2D from "react-force-graph-2d";
-import { Loader2, X, Plus, Minus, Maximize2, Database } from "lucide-react";
+import { X, Search, RotateCcw, Plus, Minus, Maximize2, Database } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import GraphSidePanel from "../components/graph/GraphSidePanel";
 import { getRelationLabel } from "../components/graph/relationLabels";
-import { AnimatePresence } from "framer-motion";
+import PageLoader from "../components/common/PageLoader";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
 
 // ─── Colors matching i-quran.com ───
 const COL = {
@@ -28,7 +29,8 @@ const LBL = {
   angel: 'ملاك', place: 'مكان', Place: 'مكان',
   group: 'جماعة', Group: 'جماعة', nation: 'قوم',
   event: 'حدث', Event: 'حدث', object: 'شيء',
-  creature: 'مخلوق', book: 'كتاب', default: 'كيان'
+  creature: 'مخلوق', book: 'كتاب', duration: 'مدة', jinn: 'جن', element: 'عنصر',
+  structure: 'بناء', alias: 'اسم آخر', default: 'كيان'
 };
 // Node radii by type — like i-quran.com
 const RAD = {
@@ -40,13 +42,35 @@ const RAD = {
   creature: 4, book: 5, default: 4
 };
 
+// Keeps loosely connected groups near the rest, and shapes the network like the screen
+const gravity = (portrait) => {
+  const [pullX, pullY] = portrait ? [0.3, 0.1] : [0.12, 0.24];
+  let nodes = [];
+  const force = (alpha) => nodes.forEach(n => {
+    n.vx -= n.x * pullX * alpha;
+    n.vy -= n.y * pullY * alpha;
+  });
+  force.initialize = (all) => { nodes = all; };
+  return force;
+};
+
+const NO_NEIGHBOURS = new Set();
+const INTRO_MS = 1400;
+const endId = (end) => (typeof end === 'object' ? end.id : end);
+
+// Circles never shrink below a readable size on screen, however far out the view is
+const nodeRadius = (node, gs) => {
+  const base = RAD[node.type] || RAD.default;
+  return Math.max(base, (base * Math.min(Math.max(gs * 2.2, 0.35), 0.8)) / gs);
+};
+
 function hexRgb(h) {
   if (!h || typeof h !== 'string' || h[0] !== '#') return [128, 128, 128];
   return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
 }
 
 export default function GraphPage() {
-  const { graphData, loading, theme, lang, isRtl } = useQuranData();
+  const { graphData, graphLoading, graphError, refreshGraph, theme, lang, isRtl } = useQuranData();
   const [filteredData, setFilteredData] = useState(null);
   const [searchValue, setSearchValue] = useState("");
   const [selectedEntity, setSelectedEntity] = useState(null);
@@ -54,8 +78,11 @@ export default function GraphPage() {
   const hoverNodeRef = useRef(null);
   const graphRef = useRef();
 
-  const isLight = theme !== 'dark';
+  const reducedMotion = useReducedMotion();
+  const introStartRef = useRef(null);
+  const fittedRef = useRef(false);
 
+  const isLight = theme !== 'dark';
 
   // Process links to handle deduplication, bidirectional/multi-relationships with curvature
   const processedData = useMemo(() => {
@@ -104,6 +131,63 @@ export default function GraphPage() {
     return { nodes, links };
   }, [graphData, lang]);
 
+  // Who is connected to whom, computed once instead of on every frame
+  const neighbours = useMemo(() => {
+    const map = new Map();
+    const add = (a, b) => {
+      if (!map.has(a)) map.set(a, new Set());
+      map.get(a).add(b);
+    };
+    processedData?.links?.forEach(l => {
+      add(endId(l.source), endId(l.target));
+      add(endId(l.target), endId(l.source));
+    });
+    return map;
+  }, [processedData]);
+
+  const visibleData = filteredData || processedData;
+
+  // The best connected entities get their names placed first
+  const labelOrder = useMemo(() => {
+    const degree = (n) => neighbours.get(n.id)?.size || 0;
+    return [...(visibleData?.nodes || [])].sort((a, b) => degree(b) - degree(a));
+  }, [visibleData, neighbours]);
+
+  // The canvas fills what the legend and the side panel leave free
+  const [size, setSize] = useState(null);
+  const observerRef = useRef(null);
+  const canvasBoxRef = useCallback((el) => {
+    observerRef.current?.disconnect();
+    if (!el) return;
+    observerRef.current = new ResizeObserver(([entry]) => {
+      setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observerRef.current.observe(el);
+  }, []);
+
+  const hasSize = !!size;
+  const portrait = hasSize && size.width < size.height;
+  const fitPadding = hasSize && size.width < 640 ? 24 : 60;
+  const ready = !graphLoading && !graphError && !!processedData?.nodes?.length;
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!ready || !hasSize || !graph) return;
+    graph.d3Force('charge').strength(-1500).distanceMax(1200);
+    graph.d3Force('link').distance(150);
+    graph.d3Force('gravity', gravity(portrait));
+  }, [ready, hasSize, portrait]);
+
+  const fit = useCallback((delay = 0) => {
+    setTimeout(() => graphRef.current?.zoomToFit(reducedMotion ? 0 : 800, fitPadding), delay);
+  }, [reducedMotion, fitPadding]);
+
+  const showAll = useCallback(() => {
+    setFilteredData(null);
+    setSelectedEntity(null);
+    fit(500);
+    fit(2600);
+  }, [fit]);
+
   // Build type counts for legend
   const typeCounts = {};
   if (processedData?.nodes) {
@@ -129,13 +213,9 @@ export default function GraphPage() {
       });
       setFilteredData({ nodes: processedData.nodes.filter(n => ids.has(n.id)), links: rl });
     }
-    setTimeout(() => {
-      if (graphRef.current) {
-        graphRef.current.centerAt(node.x, node.y, 600);
-        graphRef.current.zoom(3, 600);
-      }
-    }, 100);
-  }, [processedData]);
+    fit(700);
+    fit(2600); // again once the smaller network has spread out
+  }, [processedData, fit]);
 
   // Hover
   const onHover = useCallback((node) => { hoverNodeRef.current = node; }, []);
@@ -147,23 +227,20 @@ export default function GraphPage() {
     const isSel = selectedEntity?.id === node.id;
     const isHov = hoverNodeRef.current?.id === node.id;
     const isHL = isSel || isHov;
-    const anyFocus = hoverNodeRef.current || selectedEntity;
-    const conn = new Set();
-    if (anyFocus) {
-      const fid = (hoverNodeRef.current || selectedEntity).id;
-      conn.add(fid);
-      const gd = filteredData || processedData;
-      if (gd?.links) gd.links.forEach(l => {
-        const s = typeof l.source === 'object' ? l.source.id : l.source;
-        const t = typeof l.target === 'object' ? l.target.id : l.target;
-        if (s === fid) conn.add(t);
-        if (t === fid) conn.add(s);
-      });
-    }
-    const isDim = anyFocus && !conn.has(node.id);
+    const focus = hoverNodeRef.current || selectedEntity;
+    const isDim = focus && focus.id !== node.id && !(neighbours.get(focus.id) || NO_NEIGHBOURS).has(node.id);
 
-    let r = RAD[node.type] || RAD.default;
-    if (isHL) r *= 1.2;
+    let r = nodeRadius(node, gs);
+    if (isHL) r *= 1.25;
+
+    // Nodes bloom outwards the first time the network appears
+    if (!reducedMotion) {
+      introStartRef.current ??= performance.now();
+      const spread = Math.min(Math.hypot(node.x, node.y) / 1500, 1) * 0.6;
+      const t = Math.min(Math.max((performance.now() - introStartRef.current) / INTRO_MS - spread, 0) / 0.4, 1);
+      if (t === 0) return;
+      r *= 1 - Math.pow(1 - t, 3);
+    }
 
     ctx.save();
     if (isDim) ctx.globalAlpha = 0.15;
@@ -198,23 +275,79 @@ export default function GraphPage() {
     ctx.lineWidth = (isHL ? 2.5 : 1.5) / gs;
     ctx.stroke();
 
-    // Label
-    if (gs > 0.15 || isHL) {
-      const lbl = lang === 'ar' ? node.label : (node.name_en || node.label);
-      const fs = Math.max(15, r * 2) / gs;
-      ctx.font = `700 ${fs}px 'Amiri Quran', serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.strokeStyle = isLight ? 'rgba(248,246,241,.92)' : 'rgba(6,8,16,.92)';
-      ctx.lineWidth = 3 / gs;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(lbl, node.x, node.y - r - 3/gs);
-      ctx.fillStyle = isLight ? '#1a1a2e' : '#e8edf5';
-      ctx.fillText(lbl, node.x, node.y - r - 3/gs);
-    }
-
     ctx.restore();
-  }, [selectedEntity, lang, isLight, filteredData, processedData]);
+  }, [selectedEntity, isLight, neighbours, reducedMotion]);
+
+  // ─── LABELS: drawn last, skipping any that would cover another ───
+  const drawLabels = useCallback((ctx, gs) => {
+    const placed = [];
+    const claim = (x, y, w, h) => {
+      const pad = 3 / gs;
+      const box = [x - w / 2 - pad, y - h / 2 - pad, x + w / 2 + pad, y + h / 2 + pad];
+      if (placed.some(p => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) return false;
+      placed.push(box);
+      return true;
+    };
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+
+    const focus = hoverNodeRef.current || selectedEntity;
+    const linked = focus ? neighbours.get(focus.id) || NO_NEIGHBOURS : null;
+    const names = focus
+      ? [focus, ...labelOrder.filter(n => n.id !== focus.id && linked.has(n.id))]
+      : labelOrder;
+
+    names.forEach(node => {
+      if (node.x === undefined) return;
+      const lbl = lang === 'ar' ? node.label : (node.name_en || node.label);
+      if (!lbl) return;
+      const isFocus = focus?.id === node.id;
+      const fs = (isFocus ? 24 : 17) / gs;
+      ctx.font = `700 ${fs}px Amiri, serif`;
+      const y = node.y - nodeRadius(node, gs) * (isFocus ? 1.25 : 1) - fs * 0.65;
+      if (!claim(node.x, y, ctx.measureText(lbl).width, fs)) return;
+      ctx.strokeStyle = isLight ? 'rgba(248,246,241,.92)' : 'rgba(15,23,42,.92)';
+      ctx.lineWidth = 4 / gs;
+      ctx.strokeText(lbl, node.x, y);
+      ctx.fillStyle = isLight ? '#1a1a2e' : '#e8edf5';
+      ctx.fillText(lbl, node.x, y);
+    });
+
+    // Relation names only make sense around one entity
+    if (focus) {
+      const fs = 13 / gs;
+      ctx.font = `600 ${fs}px 'IBM Plex Sans Arabic', sans-serif`;
+      visibleData.links.forEach(link => {
+        if (endId(link.source) !== focus.id && endId(link.target) !== focus.id) return;
+        const at = link.labelPoint;
+        const text = getRelationLabel(link, lang);
+        if (!at || !text) return;
+        const w = ctx.measureText(text).width + 16 / gs;
+        const h = fs + 8 / gs;
+        if (!claim(at.x, at.y, w, h)) return;
+        ctx.beginPath();
+        ctx.roundRect(at.x - w / 2, at.y - h / 2, w, h, h / 2);
+        ctx.fillStyle = isLight ? 'rgba(255,255,255,.95)' : 'rgba(21,29,48,.95)';
+        ctx.fill();
+        ctx.strokeStyle = isLight ? 'rgba(192,186,174,.5)' : 'rgba(45,212,191,.2)';
+        ctx.lineWidth = 0.6 / gs;
+        ctx.stroke();
+        ctx.fillStyle = isLight ? '#0f766e' : '#2dd4bf';
+        ctx.fillText(text, at.x, at.y);
+      });
+    }
+    ctx.restore();
+  }, [selectedEntity, lang, isLight, labelOrder, neighbours, visibleData]);
+
+  const paintPointerArea = useCallback((node, color, ctx, gs) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, nodeRadius(node, gs) + 4 / gs, 0, Math.PI * 2);
+    ctx.fill();
+  }, []);
 
   // ─── LINK DRAWING (Curved for multi-links) ───
   const drawLink = useCallback((link, ctx, gs) => {
@@ -227,8 +360,9 @@ export default function GraphPage() {
     if (d < 1) return;
 
     const ux = dx/d, uy = dy/d;
-    const sr = (RAD[s.type] || RAD.default) + 2;
-    const tr = (RAD[e.type] || RAD.default) + 2;
+    const sr = nodeRadius(s, gs) + 1 / gs;
+    const tr = nodeRadius(e, gs) + 1 / gs;
+    if (d <= sr + tr) return;
     
     // Base points at node boundaries
     const x1 = s.x + ux*sr, y1 = s.y + uy*sr;
@@ -247,6 +381,7 @@ export default function GraphPage() {
     // Determine path
     ctx.beginPath();
     let labelPoint = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+    let control = labelPoint;
     let endTangent = { ux, uy };
 
     if (curv === 0) {
@@ -260,6 +395,7 @@ export default function GraphPage() {
       const nx = -uy, ny = ux;
       const cpX = mx + nx * d * curv;
       const cpY = my + ny * d * curv;
+      control = { x: cpX, y: cpY };
       
       ctx.moveTo(x1, y1);
       ctx.quadraticCurveTo(cpX, cpY, x2, y2);
@@ -303,58 +439,36 @@ export default function GraphPage() {
       ctx.fill();
     }
 
-    // Label pill
-    const relationLabel = getRelationLabel(link, lang);
-    if (relationLabel && !isDim && (gs > 0.2 || isHL)) {
-      const fs = (isHL ? 16 : 13)/gs;
-      ctx.font = `700 ${fs}px 'Noto Kufi Arabic', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(relationLabel).width;
-      const px = 8/gs, py = 4/gs, bw = tw+px*2, bh = fs+py*2, br = bh/2;
-      const bx = labelPoint.x-bw/2, by = labelPoint.y-bh/2;
+    link.labelPoint = labelPoint; // drawLabels puts the relation name here
 
+    // A light travels along the focused entity's relations, in their direction
+    if (isHL && !reducedMotion) {
+      const t = (performance.now() / 2200) % 1;
+      const u = 1 - t;
       ctx.beginPath();
-      ctx.moveTo(bx+br,by); ctx.lineTo(bx+bw-br,by);
-      ctx.quadraticCurveTo(bx+bw,by,bx+bw,by+br);
-      ctx.lineTo(bx+bw,by+bh-br);
-      ctx.quadraticCurveTo(bx+bw,by+bh,bx+bw-br,by+bh);
-      ctx.lineTo(bx+br,by+bh);
-      ctx.quadraticCurveTo(bx,by+bh,bx,by+bh-br);
-      ctx.lineTo(bx,by+br);
-      ctx.quadraticCurveTo(bx,by,bx+br,by);
-      ctx.closePath();
-      ctx.fillStyle = isLight ? 'rgba(255,255,255,.95)' : 'rgba(21,29,48,.95)';
+      ctx.arc(
+        u * u * x1 + 2 * u * t * control.x + t * t * x2,
+        u * u * y1 + 2 * u * t * control.y + t * t * y2,
+        3 / gs, 0, Math.PI * 2
+      );
+      ctx.fillStyle = isLight ? '#d4af37' : '#fde047';
       ctx.fill();
-      ctx.strokeStyle = isLight ? 'rgba(192,186,174,.4)' : 'rgba(45,212,191,.15)';
-      ctx.lineWidth = .6/gs;
-      ctx.stroke();
-
-      ctx.fillStyle = isLight ? '#0f766e' : '#2dd4bf';
-      ctx.fillText(relationLabel, labelPoint.x, labelPoint.y);
     }
 
     ctx.restore();
-  }, [selectedEntity, isLight, lang]);
+  }, [selectedEntity, isLight, reducedMotion]);
 
   // Search
   const suggestions = searchValue && graphData?.nodes
     ? graphData.nodes.filter(n => (n.label?.includes(searchValue))).slice(0, 10)
     : [];
 
-  if (loading || !graphData?.nodes || graphData.nodes.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-12 h-12 text-emerald-600 animate-spin" />
-        <p className="mt-4 text-emerald-800 dark:text-emerald-400 font-medium">
-          جاري بناء شبكة المعرفة...
-        </p>
-      </div>
-    );
+  if (graphLoading) {
+    return <PageLoader label="جاري بناء شبكة المعرفة..." />;
   }
 
   // Handle Error state from API
-  if (graphData?.error || (!loading && (!processedData?.nodes || processedData.nodes.length === 0))) {
+  if (graphError || !processedData?.nodes?.length) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[80vh] bg-sand-50 dark:bg-gray-900 p-8 text-center">
         <div className="bg-white dark:bg-gray-800 p-10 rounded-[3rem] shadow-xl border border-red-100 dark:border-red-900/30 max-w-lg space-y-6">
@@ -362,16 +476,16 @@ export default function GraphPage() {
             <Database className="w-10 h-10 text-red-500" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-            خطأ في الاتصال بقاعدة البيانات
+            تعذر تحميل شبكة العلاقات
           </h2>
           <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-            تعذر الوصول إلى قاعدة بيانات العلاقات (Neo4j). يرجى التأكد من تشغيل السيرفر وقاعدة البيانات بشكل صحيح.
+            لم نتمكن من الوصول إلى البيانات الآن. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.
           </p>
           <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-2xl text-xs font-mono text-red-600 dark:text-red-400 break-all">
-            {graphData?.error || 'Empty nodes received'}
+            {graphError || 'Empty nodes received'}
           </div>
           <button 
-            onClick={() => window.location.reload()}
+            onClick={refreshGraph}
             className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold transition-all shadow-lg shadow-emerald-200 dark:shadow-none"
           >
             إعادة المحاولة
@@ -392,7 +506,7 @@ export default function GraphPage() {
           border: `1px solid ${isLight ? 'rgba(30,41,59,.1)' : 'rgba(30,41,59,.5)'}`,
           borderRadius: 12, padding: '8px 12px 8px 30px',
         }}>
-          <span style={{ position:'absolute', left:9, top:'50%', transform:'translateY(-50%)', fontSize:'.75rem', color:'#64748b', pointerEvents:'none' }}>🔎</span>
+          <Search className="w-3.5 h-3.5" style={{ position:'absolute', left:9, top:'50%', transform:'translateY(-50%)', color:'#64748b', pointerEvents:'none' }} />
           <input
             type="text"
             placeholder="ابحث عن كيان..."
@@ -400,7 +514,7 @@ export default function GraphPage() {
             onChange={(e) => { setSearchValue(e.target.value); setShowDropdown(true); }}
             onFocus={() => setShowDropdown(true)}
             style={{ width:'100%', border:'none', outline:'none', background:'transparent',
-              fontFamily:"'Noto Kufi Arabic',sans-serif", fontSize:'.72rem',
+              fontFamily:"'IBM Plex Sans Arabic',sans-serif", fontSize:'.9rem',
               color: isLight ? '#1a1a2e' : '#e8edf5', textAlign:'right',
             }}
           />
@@ -425,13 +539,13 @@ export default function GraphPage() {
               return (
                 <div key={n.id} onClick={() => { setSearchValue(""); setShowDropdown(false); onNodeClick(n); }}
                   style={{ padding:'7px 10px', cursor:'pointer', display:'flex', alignItems:'center', gap:6,
-                    borderBottom:`1px solid ${isLight?'#f0ece4':'#1e293b'}`, fontSize:'.72rem', transition:'background .1s' }}
+                    borderBottom:`1px solid ${isLight?'#f0ece4':'#1e293b'}`, fontSize:'.9rem', transition:'background .1s' }}
                   onMouseEnter={e => e.currentTarget.style.background = isLight?'#f8f6f1':'#1a2440'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                   <span style={{ width:6, height:6, borderRadius:'50%', background:c, flexShrink:0 }} />
                   <span style={{ fontWeight:600, color: isLight?'#1a1a2e':'#e8edf5' }}>{n.label}</span>
-                  <span style={{ fontSize:'.55rem', color:'#64748b', direction:'ltr' }}>{n.name_en}</span>
-                  <span style={{ fontSize:'.45rem', color:'#fff', padding:'1px 5px', borderRadius:8, background:c, marginRight:'auto', flexShrink:0 }}>{LBL[n.type]||n.type}</span>
+                  <span style={{ fontSize:'.75rem', color:'#64748b', direction:'ltr' }}>{n.name_en}</span>
+                  <span style={{ fontSize:'.7rem', color:'#fff', padding:'1px 5px', borderRadius:8, background:c, marginRight:'auto', flexShrink:0 }}>{LBL[n.type]||n.type}</span>
                 </div>
               );
             })}
@@ -440,13 +554,13 @@ export default function GraphPage() {
       </div>
 
       {/* ─── Controls (top left) ─── */}
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-2">
+      <div className="absolute top-16 sm:top-3 left-3 z-10 flex flex-col gap-2">
         <div className="flex gap-2">
           {filteredData && (
-            <button onClick={() => { setFilteredData(null); setSelectedEntity(null); }}
-              className="glass-card !rounded-xl px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all shadow-lg"
+            <button onClick={showAll}
+              className="flex items-center gap-2 glass-card !rounded-xl px-4 py-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all shadow-lg"
             >
-              🔄 عرض الكل
+              <RotateCcw className="w-4 h-4" /> عرض الكل
             </button>
           )}
         </div>
@@ -457,12 +571,12 @@ export default function GraphPage() {
       {/* ─── Zoom Controls (bottom left) ─── */}
       <div className="absolute bottom-16 left-3 z-10 flex flex-col gap-1.5">
         {[
-          { icon: <Plus className="w-4 h-4" />, action: () => graphRef.current?.zoom(graphRef.current.zoom() * 1.5, 300) },
-          { icon: <Minus className="w-4 h-4" />, action: () => graphRef.current?.zoom(graphRef.current.zoom() / 1.5, 300) },
-          { icon: <Maximize2 className="w-3.5 h-3.5" />, action: () => graphRef.current?.zoomToFit(400, 60) },
+          { label: 'تكبير', icon: <Plus className="w-4 h-4" />, action: () => graphRef.current?.zoom(graphRef.current.zoom() * 1.5, 300) },
+          { label: 'تصغير', icon: <Minus className="w-4 h-4" />, action: () => graphRef.current?.zoom(graphRef.current.zoom() / 1.5, 300) },
+          { label: 'عرض الشبكة كاملة', icon: <Maximize2 className="w-3.5 h-3.5" />, action: () => fit() },
         ].map((b, i) => (
-          <button key={i} onClick={b.action} style={{
-            width:34, height:34, borderRadius:10, display:'flex', alignItems:'center', justifyContent:'center',
+          <button key={i} aria-label={b.label} onClick={b.action} style={{
+            width:42, height:42, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center',
             background: isLight?'rgba(255,255,255,.7)':'rgba(21,29,48,.7)',
             backdropFilter: 'blur(8px)',
             border:`1px solid ${isLight?'rgba(224,220,212,0.8)':'rgba(30,41,59,0.5)'}`,
@@ -477,45 +591,47 @@ export default function GraphPage() {
       </div>
 
       {/* ─── Graph ─── */}
-      <ForceGraph2D
+      <div ref={canvasBoxRef} className={`absolute right-0 ${selectedEntity ? 'top-14 bottom-[55vh] left-0 lg:top-0 lg:bottom-9 lg:left-[400px]' : 'top-0 bottom-9 left-0'}`}>
+      {size && <ForceGraph2D
         ref={graphRef}
-        graphData={filteredData || processedData}
+        width={size.width}
+        height={size.height}
+        graphData={visibleData}
         nodeCanvasObject={drawNode}
         linkCanvasObject={drawLink}
+        nodePointerAreaPaint={paintPointerArea}
+        onRenderFramePost={drawLabels}
+        autoPauseRedraw={false}
         linkCanvasObjectMode={() => "replace"}
         nodeRelSize={6}
         linkDirectionalArrowLength={0}
         linkWidth={0}
         backgroundColor={isLight ? '#f8f6f1' : '#0f172a'}
         canvasProps={{ id: 'c', style: { cursor: 'default' } }}
-        d3AlphaDecay={0.015}
-        d3VelocityDecay={0.15}
-        d3AlphaMin={0}
+        d3AlphaDecay={0.03}
+        d3VelocityDecay={0.3}
         onNodeClick={onNodeClick}
         onNodeHover={onHover}
-        cooldownTicks={Infinity}
+        onEngineTick={() => {
+          if (fittedRef.current) return;
+          fittedRef.current = true;
+          graphRef.current?.zoomToFit(0, fitPadding);
+        }}
         enableNodeDrag={true}
         onNodeDragEnd={node => {
           node.fx = node.x;
           node.fy = node.y;
         }}
         warmupTicks={150}
-        onEngineStop={() => {
-          if (graphRef.current) graphRef.current.d3ReheatSimulation();
-        }}
-        d3Force={(name, force) => {
-          if (name === 'charge') force.strength(-15000).distanceMax(12000);
-          if (name === 'link') force.distance(5000);
-          if (name === 'center') force.strength(0.015);
-        }}
-      />
+      />}
+      </div>
 
       {/* ─── Side Panel ─── */}
       <AnimatePresence>
         {selectedEntity && (
           <GraphSidePanel
             entity={selectedEntity}
-            onClose={() => { setSelectedEntity(null); setFilteredData(null); }}
+            onClose={showAll}
             typeConfig={Object.fromEntries(Object.entries(COL).map(([k, c]) => [k, { color: c, label: LBL[k] || k }]))}
             lang={lang}
             isRtl={isRtl}
@@ -524,11 +640,11 @@ export default function GraphPage() {
       </AnimatePresence>
 
       {/* ─── Legend (bottom right) ─── */}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-wrap gap-x-2 gap-y-1 max-w-[420px] justify-end" style={{ direction:'ltr' }}>
+      <div className="absolute bottom-0 inset-x-0 z-10 flex gap-x-3 px-4 py-2 overflow-x-auto custom-scrollbar bg-sand-50/90 dark:bg-slate-900/90 backdrop-blur-sm">
         {Object.entries(typeCounts).sort((a,b) => b[1]-a[1]).map(([type, count]) => (
-          <span key={type} style={{ display:'flex', alignItems:'center', gap:3, fontSize:'.55rem',
-            color: isLight?'#7a7a9a':'#94a3b8', padding:'2px 5px', borderRadius:4, background: isLight?'rgba(255,255,255,.4)':'rgba(255,255,255,.03)' }}>
-            <span style={{ width:6, height:6, borderRadius:'50%', background: COL[type]||COL.default, flexShrink:0 }} />
+          <span key={type} style={{ display:'flex', alignItems:'center', gap:5, fontSize:'.8rem', whiteSpace:'nowrap',
+            color: isLight?'#4b5563':'#cbd5e1' }}>
+            <span style={{ width:8, height:8, borderRadius:'50%', background: COL[type]||COL.default, flexShrink:0 }} />
             {LBL[type]||type} ({count})
           </span>
         ))}

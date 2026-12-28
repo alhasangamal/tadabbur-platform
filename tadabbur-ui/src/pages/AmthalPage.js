@@ -4,6 +4,7 @@ import { Sparkles, BookOpen, Layers } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import amthalData from "../data/amthal_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import BookmarkButton from "../components/common/BookmarkButton";
 
 export default function AmthalPage() {
   const { isRtl } = useQuranData();
@@ -109,6 +110,7 @@ export default function AmthalPage() {
                       </span>
                     ))}
                   </div>
+                  <BookmarkButton item={{ title: item.short_text, ayah_text: item.ayah_text, explanation: item.explanation }} type="الأمثال" />
                 </div>
               </div>
 

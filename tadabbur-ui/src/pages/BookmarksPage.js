@@ -10,10 +10,14 @@ const getCategoryPath = (type) => {
     case 'الأحكام': return '/ahkam';
     case 'الأمثال': return '/amthal';
     case 'الثنائيات': return '/contrasts';
-    case 'المتشابهات': return '/mutash';
+    case 'المتشابهات':
+    case 'متشابهات لفظية':
+    case 'روابط موضوعية': return '/mutash';
     case 'الناسخ والمنسوخ': return '/nasikh';
     case 'القصص': return '/stories';
     case 'التشريعات': return '/tashriaat';
+    case 'الحوارات': return '/dialogues';
+    case 'الأدعية': return '/duas';
     default: return '/';
   }
 };

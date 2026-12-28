@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import storiesData from '../data/stories_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import BookmarkButton from '../components/common/BookmarkButton';
 import { 
   History, 
   ChevronLeft, 
@@ -191,7 +192,9 @@ const StoriesPage = () => {
                     </div>
                   </div>
                 </div>
+                <BookmarkButton item={{ title: `قصة ${selectedStory.اسم_صاحب_القصة}`, explanation: selectedStory.شرح_مبسط }} type="القصص" className="mr-auto ml-3 !p-3" />
                 <button 
+                  aria-label="إغلاق"
                   onClick={() => setSelectedStory(null)}
                   className="p-3 bg-white dark:bg-gray-700 rounded-full shadow-lg hover:rotate-90 transition-all hover:bg-emerald-50"
                 >

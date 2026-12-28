@@ -200,7 +200,8 @@ export default function MushafReadingSection({
                   <span>آيَاتُهَا {surahObj?.verses_count || surahVerses.length}</span>
                 </div>
 
-                {id !== "9" && id !== 9 && (
+                {/* At-Tawbah has no basmala; in Al-Fatihah it is already the first verse */}
+                {!["1", "9"].includes(String(id)) && (
                   <div className="mushaf-bismillah-container select-none">
                     <div className="mushaf-bismillah-box">
                       <span className="text-2xl md:text-3xl font-bold text-gray-950 dark:text-gray-50 animate-fade-in" style={{ fontFamily: 'Amiri, serif', lineHeight: '2' }}>

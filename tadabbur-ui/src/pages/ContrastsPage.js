@@ -4,6 +4,7 @@ import { Search, Scale, BookOpen, Zap, ArrowRightLeft } from "lucide-react";
 import { useQuranData } from "../context/QuranDataContext";
 import contrastsData from "../data/contrasts_data.json";
 import DataFilterHeader from "../components/common/DataFilterHeader";
+import BookmarkButton from "../components/common/BookmarkButton";
 
 export default function ContrastsPage() {
   const { isRtl } = useQuranData();
@@ -91,6 +92,7 @@ export default function ContrastsPage() {
                     <Scale className="w-10 h-10 text-gold-500 opacity-80" />
                     {item.title}
                   </h3>
+                  <BookmarkButton item={{ title: item.title, explanation: item.explanation }} type="الثنائيات" />
                 </div>
               </div>
 

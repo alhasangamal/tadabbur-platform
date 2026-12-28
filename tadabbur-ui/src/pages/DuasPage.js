@@ -18,6 +18,7 @@ import {
 import ShareModal from '../components/common/ShareModal';
 import duasData from '../data/duas_data.json';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import BookmarkButton from '../components/common/BookmarkButton';
 
 const categoryIcons = {
   'مغفرة': Shield,
@@ -217,6 +218,7 @@ const DuasPage = () => {
                       >
                         <Share2 className="w-4 h-4" />
                       </button>
+                      <BookmarkButton item={{ title: item.الدعاء, ayah_text: item.النص, explanation: item.الغرض }} type="الأدعية" className="!p-1 -my-1" />
                     </div>
                     <ChevronLeft className="w-5 h-5 text-emerald-500 group-hover:-translate-x-2 transition-transform" />
                   </div>

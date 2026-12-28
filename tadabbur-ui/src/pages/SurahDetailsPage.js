@@ -12,6 +12,7 @@ import AudioTafsirSection from "../components/AudioTafsirSection";
 import MushafReadingSection from "../components/surah/MushafReadingSection";
 import TafsirSection from "../components/surah/TafsirSection";
 import TopicsSection from "../components/surah/TopicsSection";
+import NotFoundPage from "./NotFoundPage";
 
 const TAFSIR_OPTIONS = [
   { id: 14, name: 'تفسير ابن كثير', slug: 'ar-tafsir-ibn-kathir' },
@@ -25,6 +26,11 @@ const TAFSIR_OPTIONS = [
 
 export default function SurahDetailsPage() {
   const { id } = useParams();
+  const isValid = /^\d+$/.test(id) && Number(id) >= 1 && Number(id) <= 114;
+  return isValid ? <SurahDetails id={String(Number(id))} /> : <NotFoundPage />;
+}
+
+function SurahDetails({ id }) {
   const { isRtl, surahs } = useQuranData();
 
   // Component Visibilities
@@ -38,7 +44,9 @@ export default function SurahDetailsPage() {
 
   const surahObj = surahs?.[id] || {};
   const surahName = surahObj?.name_ar || `سورة ${id}`;
-  const otherNames = surahObj?.other_names || "";
+  const mainTheme = surahObj?.theme_ar || "";
+  // Data cached from an older API holds the theme here instead of real names
+  const otherNames = mainTheme.includes(surahObj?.other_names) ? "" : surahObj?.other_names || "";
   const namingReason = surahObj?.naming_reason || "";
 
   const isMakki = surahObj?.revelation_type?.toLowerCase?.() === 'makki';
@@ -129,8 +137,8 @@ export default function SurahDetailsPage() {
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8 animate-fade pb-20">
       <Helmet>
-        <title>{surahName} | منصة تدبر</title>
-        <meta name="description" content={`تصفح سورة ${surahName}، استكشف محاورها، مسمياتها، وسبب التسمية مع تلاوات صوتية وتفاسير متنوعة.`} />
+        <title>{`سورة ${surahName.replace(/^سورة /, '')} | منصة تدبر`}</title>
+        <meta name="description" content={`تصفح سورة ${surahName.replace(/^سورة /, '')}، استكشف محاورها، مسمياتها، وسبب التسمية مع تلاوات صوتية وتفاسير متنوعة.`} />
         <script type="application/ld+json">
           {JSON.stringify(jsonLd)}
         </script>
@@ -242,6 +250,12 @@ export default function SurahDetailsPage() {
             {surahName}
           </h1>
 
+          {mainTheme && (
+            <p className="text-emerald-100/90 font-serif text-lg md:text-xl mb-6 max-w-2xl leading-relaxed">
+              {mainTheme}
+            </p>
+          )}
+
           {otherNames && (
             <div className="text-emerald-200/80 font-serif text-lg md:text-xl mb-6 flex items-center gap-2 flex-wrap justify-center">
               <span className="text-xs px-2 py-0.5 border border-emerald-600 rounded text-emerald-300 bg-emerald-900/50">مسميات أخرى</span>
@@ -256,7 +270,7 @@ export default function SurahDetailsPage() {
             </div>
             <div className="flex items-center gap-1.5 bg-emerald-800/60 px-4 py-1.5 rounded-full border border-emerald-600/50 backdrop-blur-sm">
               <BookOpen className="w-4 h-4 text-gold-400" />
-              <span dir="ltr">{topics.length} محاور</span>
+              <span>{topics.length} {topics.length >= 3 && topics.length <= 10 ? 'محاور' : 'محورًا'}</span>
             </div>
           </div>
 

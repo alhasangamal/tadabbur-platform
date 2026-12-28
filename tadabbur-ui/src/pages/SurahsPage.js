@@ -4,8 +4,13 @@ import { Link } from 'react-router-dom';
 import { useQuranData } from '../context/QuranDataContext';
 import { Loader2, MapPin, Moon, Book, Layers } from 'lucide-react';
 import DataFilterHeader from '../components/common/DataFilterHeader';
+import { matchesSurah } from '../utils/arabic';
+import { EASE_OUT, GirihRosette } from '../components/motion';
 
 const MotionLink = motion(Link);
+
+// Arabic counts 3-10 with the plural and everything above with the singular
+const versesLabel = (n) => `${n} ${n >= 3 && n <= 10 ? 'آيات' : 'آية'}`;
 
 const SURAH_JUZ_MAP = [
   1, 1, 3, 4, 6, 7, 8, 9, 10, 11, 11, 12, 13, 13, 14, 14, 15, 15, 16, 16, 
@@ -26,9 +31,7 @@ export default function SurahsPage() {
   const filteredSurahs = useMemo(() => {
     return (surahsList || [])
       .filter(s => {
-        const nameAr = s.name_ar || '';
-        const nameEn = s.name_en || '';
-        const matchSearch = nameAr.includes(searchTerm) || nameEn.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchSearch = matchesSurah(s, searchTerm);
         const type = s.revelation_type?.toLowerCase() || '';
         const isMakkiData = type.includes('mak') || type.includes('mec');
         const isMadaniData = type.includes('mad') || type.includes('med');
@@ -121,34 +124,29 @@ export default function SurahsPage() {
         isRtl={isRtl}
       />
 
-      <motion.div 
-        variants={{
-          show: { transition: { staggerChildren: 0.05 } }
-        }}
-        initial="hidden"
-        animate="show"
+      <div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
       >
-        {filteredSurahs.map((surah) => {
+        {filteredSurahs.map((surah, i) => {
           const isMakki = (surah.revelation_type?.toLowerCase() || '').includes('mak') || (surah.revelation_type?.toLowerCase() || '').includes('mec');
           return (
             <MotionLink
               to={`/surahs/${surah.id}`}
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 20 } }
-              }}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: (i % 4) * 0.06, ease: EASE_OUT }}
               key={surah.id}
-              className={`group relative overflow-hidden bg-white/70 dark:bg-gray-800/70 backdrop-blur-md rounded-[2rem] p-6 border transition-all duration-500 cursor-pointer block ${
+              className={`group relative overflow-hidden bg-white/70 dark:bg-gray-800/70 backdrop-blur-md rounded-[2rem] p-6 border transition-[border-color,box-shadow] duration-500 cursor-pointer block ${
                 isMakki 
                   ? 'border-amber-100/50 dark:border-amber-900/30 hover:border-amber-400 dark:hover:border-amber-600 shadow-xl shadow-amber-900/5 hover:shadow-amber-900/10' 
                   : 'border-emerald-100/50 dark:border-emerald-900/30 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-xl shadow-emerald-900/5 hover:shadow-emerald-900/10'
               }`}
             >
-              {/* Background Accent */}
-              <div className={`absolute -right-4 -top-4 w-24 h-24 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-700 ${
-                isMakki ? 'bg-amber-400' : 'bg-emerald-400'
-              }`} />
+              <GirihRosette
+                duration={1.8}
+                className={`absolute -left-14 -bottom-14 w-48 opacity-[0.12] transition duration-700 ease-out group-hover:rotate-45 group-hover:opacity-40 ${isMakki ? 'text-amber-600' : 'text-emerald-600'}`}
+              />
 
               <div className="flex justify-between items-start mb-8 relative z-10">
                 <div className={`flex items-center justify-center w-12 h-12 rounded-2xl font-bold text-xl transition-all duration-500 ring-4 ${
@@ -178,7 +176,7 @@ export default function SurahsPage() {
             </div>
 
             <div className="space-y-1 relative z-10 mb-6">
-              <h3 className="text-3xl font-black text-gray-900 dark:text-white font-kufi group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+              <h3 className="!font-serif text-4xl font-bold leading-normal text-gray-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                 {surah.name_ar}
               </h3>
               <div className="text-gray-400 dark:text-gray-500 font-bold text-sm tracking-widest uppercase">
@@ -189,7 +187,7 @@ export default function SurahsPage() {
             <div className="flex justify-between items-center text-xs font-black text-gray-400 dark:text-gray-500 pt-5 border-t border-gray-100/50 dark:border-gray-700/50 relative z-10">
               <span className="flex items-center gap-1.5 bg-gray-50 dark:bg-gray-900/50 px-2 py-1 rounded-lg">
                 <Book className="w-3 h-3" />
-                {surah.verses} آيات
+                {versesLabel(surah.verses)}
               </span>
               <span className="flex items-center gap-1.5 bg-gray-50 dark:bg-gray-900/50 px-2 py-1 rounded-lg">
                 <Layers className="w-3 h-3" />
@@ -199,7 +197,7 @@ export default function SurahsPage() {
           </MotionLink>
         );
       })}
-    </motion.div>
+    </div>
       
       {filteredSurahs.length === 0 && (
         <div className="text-center py-20 text-gray-500 dark:text-gray-400 text-lg">

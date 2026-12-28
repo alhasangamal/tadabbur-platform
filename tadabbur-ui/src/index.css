@@ -92,7 +92,25 @@
   }
   
   .title-primary {
-    @apply font-kufi text-3xl md:text-5xl font-bold text-emerald-900 dark:text-emerald-500 mb-6;
+    @apply font-serif text-4xl md:text-5xl font-bold text-emerald-900 dark:text-emerald-100 mb-6 leading-normal;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center rounded-full font-bold text-emerald-950 bg-gold-400 transition duration-300 hover:bg-gold-300 active:scale-95;
+    box-shadow: 0 10px 30px -10px rgba(212, 175, 55, 0.6);
+  }
+
+  .door-card {
+    @apply relative block h-full overflow-hidden rounded-2xl p-6 pb-10 bg-white dark:bg-ink border border-sand-200/70 dark:border-white/10 transition duration-500 hover:-translate-y-1 hover:border-gold-accent/60;
+  }
+  .door-card:hover {
+    box-shadow: 0 24px 40px -24px rgba(6, 78, 59, 0.35);
+  }
+
+  /* Keyboard users see where they are on every link, button and field */
+  :is(a, button, input, select):focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 3px;
   }
 }
 
@@ -169,7 +187,7 @@
 
 /* Utility for text gradients */
 .text-gradient-gold {
-  @apply bg-clip-text text-transparent bg-gradient-to-br from-gold-600 via-gold-400 to-gold-700 dark:from-gold-400 dark:via-gold-200 dark:to-gold-500;
+  @apply bg-clip-text text-transparent bg-gradient-to-br from-gold-800 via-gold-600 to-gold-800 dark:from-gold-400 dark:via-gold-200 dark:to-gold-500;
   filter: drop-shadow(0 0 1px rgba(212, 175, 55, 0.1));
 }
 
@@ -195,6 +213,35 @@
   0% { transform: translateY(0px); }
   50% { transform: translateY(-10px); }
   100% { transform: translateY(0px); }
+}
+
+/* Eight-pointed star lattice, tinted with the text colour */
+.girih-pattern {
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M18 18h36v36H18zM36 10.5 61.5 36 36 61.5 10.5 36zM36 0v10.5M36 61.5V72M0 36h10.5M61.5 36H72M0 0l18 18M72 0 54 18M0 72l18-18M72 72 54 54'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M18 18h36v36H18zM36 10.5 61.5 36 36 61.5 10.5 36zM36 0v10.5M36 61.5V72M0 36h10.5M61.5 36H72M0 0l18 18M72 0 54 18M0 72l18-18M72 72 54 54'/%3E%3C/svg%3E");
+}
+
+/* Clears the middle of the rosette so the text over it stays readable */
+.rosette-halo {
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,0.12) 22%, #000 62%);
+  mask-image: radial-gradient(circle at center, rgba(0,0,0,0.12) 22%, #000 62%);
+}
+
+.girih-spin {
+  animation: spin 180s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Mask for elegant fading */
