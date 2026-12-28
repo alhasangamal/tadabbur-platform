@@ -1,11 +1,15 @@
 import json
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 conn = psycopg2.connect(
     host="localhost",
     dbname="TadabburData",
     user="postgres",
-    password="123456"
+    password=os.environ["PGPASSWORD"]
 )
 cur = conn.cursor()
 

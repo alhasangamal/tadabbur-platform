@@ -4,9 +4,9 @@ import json
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
-DB_URL = os.getenv("DATABASE_URL", "postgresql://postgres:123456@localhost/TadabburData")
+DB_URL = os.environ["DATABASE_URL"]
 
 def setup_db():
     conn = psycopg2.connect(DB_URL)

@@ -3,7 +3,7 @@ import os
 import re
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 def normalize_arabic(text):
     if not text: return ""
@@ -18,7 +18,7 @@ def normalize_arabic(text):
     return text
 
 def normalize_db_text():
-    conn = psycopg2.connect(os.getenv("DATABASE_URL", "postgresql://postgres:123456@localhost/TadabburData"))
+    conn = psycopg2.connect(os.environ["DATABASE_URL"])
     cur = conn.cursor()
     
     print("Fetching verses...")

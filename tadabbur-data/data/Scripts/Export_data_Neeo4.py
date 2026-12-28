@@ -1,11 +1,15 @@
 import csv
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 DB_CONFIG = {
     "host": "localhost",
     "dbname": "TadabburData",
     "user": "postgres",
-    "password": "123456"
+    "password": os.environ["PGPASSWORD"]
 }
 
 def export_graph():

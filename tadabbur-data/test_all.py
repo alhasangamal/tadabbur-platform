@@ -1,9 +1,12 @@
 from neo4j import GraphDatabase
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 uri_ssc = "neo4j+ssc://944adc2b.databases.neo4j.io"
 uri_s = "neo4j+s://944adc2b.databases.neo4j.io"
-passw = "5NDDvrh3QD-1_Mr07fKXmx0vsjkTW_FNKZ9arMZjIXs"
+passw = os.environ["NEO4J_PASSWORD"]
 users = ["944adc2b", "neo4j"]
 uris = [uri_ssc, uri_s]
 

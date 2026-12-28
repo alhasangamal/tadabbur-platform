@@ -1,18 +1,28 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from neo4j import GraphDatabase
+from neo4j.exceptions import DriverError, Neo4jError
 import psycopg2
 import os
+import threading
+import time
 import smtplib
 import re
+from collections import deque
 from email.message import EmailMessage
-import sys
-from pydantic import BaseModel
+from email.utils import formataddr
+from contextlib import contextmanager
+from pathlib import Path
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
-load_dotenv()
+from graph_store import get_store
 
+# SMTP settings live in Scripts/.env, database settings in tadabbur-data/.env
+SCRIPTS_DIR = Path(__file__).resolve().parent
+load_dotenv(SCRIPTS_DIR / ".env")
+load_dotenv(SCRIPTS_DIR.parent / ".env")
 
 
 app = FastAPI(title="Tadabbur Graph API")
@@ -27,30 +37,107 @@ app.add_middleware(
 
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# Initialize Neo4j Driver gracefully
-try:
-    NEO4J_URI = os.getenv("NEO4J_URI", "neo4j+s://944adc2b.databases.neo4j.io")
-    NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
-    NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "123456789")
-    driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
-    # Test connection
-    driver.verify_connectivity()
-    print("Connected to Neo4j successfully")
-except Exception as e:
-    print(f"Failed to connect to Neo4j: {e}")
+# Neo4j is optional: when it is not configured, unreachable or empty, the graph
+# endpoints are served from the CSV files (see graph_store.py).
+NEO4J_RETRY_SECONDS = 300
+_neo4j_lock = threading.Lock()
+_neo4j_driver = None
+_neo4j_retry_at = 0.0
+
+
+def get_neo4j_driver():
+    """Return a working driver or None, retrying a failed connection every few minutes."""
+    global _neo4j_driver, _neo4j_retry_at
+    uri, password = os.getenv("NEO4J_URI"), os.getenv("NEO4J_PASSWORD")
+    if not uri or not password:
+        return None
+    if _neo4j_driver or time.monotonic() < _neo4j_retry_at:
+        return _neo4j_driver
+    # One request tries to connect; the others use the CSV data meanwhile.
+    if not _neo4j_lock.acquire(blocking=False):
+        return None
     driver = None
+    try:
+        driver = GraphDatabase.driver(
+            uri,
+            auth=(os.getenv("NEO4J_USER", "neo4j"), password),
+            connection_timeout=5,
+            connection_acquisition_timeout=10,
+            max_transaction_retry_time=5,
+        )
+        with driver.session() as session:
+            if not session.run("MATCH (e:Entity) RETURN 1 AS ok LIMIT 1").single():
+                raise ValueError("the database has no entities")
+        _neo4j_driver = driver
+        print("Connected to Neo4j successfully")
+    except (Neo4jError, DriverError, ValueError, OSError) as e:
+        print(f"Neo4j unavailable, using CSV graph data: {e}")
+        if driver:
+            driver.close()
+        _neo4j_retry_at = time.monotonic() + NEO4J_RETRY_SECONDS
+    finally:
+        _neo4j_lock.release()
+    return _neo4j_driver
+
+
+def neo4j_rows(query, **params):
+    """Run a query and return its rows, or None when Neo4j cannot answer."""
+    global _neo4j_driver, _neo4j_retry_at
+    driver = get_neo4j_driver()
+    if not driver:
+        return None
+    try:
+        with driver.session() as session:
+            return [record.data() for record in session.run(query, **params)]
+    except (Neo4jError, DriverError, OSError) as e:
+        print(f"Neo4j query failed, using CSV graph data: {e}")
+        _neo4j_driver = None
+        _neo4j_retry_at = time.monotonic() + NEO4J_RETRY_SECONDS
+        return None
+
 
 # PostgreSQL
-def get_pg_conn():
-    return psycopg2.connect(os.getenv("DATABASE_URL", "postgresql://postgres:123456@localhost/TadabburData"))
+@contextmanager
+def pg_cursor():
+    """Yield a cursor and always close its connection, even when a query fails."""
+    try:
+        conn = psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=10)
+    except (KeyError, psycopg2.OperationalError) as e:
+        print(f"PostgreSQL unavailable: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=503, detail="Database connection not available") from e
+    try:
+        with conn.cursor() as cur:
+            yield cur
+    finally:
+        conn.close()
 
 
 class ContactMessage(BaseModel):
-    type: str = "general"
-    name: str = ""
-    email: str = ""
-    page: str = ""
-    message: str
+    type: str = Field("general", max_length=30)
+    name: str = Field("", max_length=100)
+    email: str = Field("", max_length=254)
+    page: str = Field("", max_length=200)
+    message: str = Field(max_length=5000)
+
+
+# Protects the inbox (and the SMTP quota) from being flooded through the form.
+CONTACT_WINDOW_SECONDS = 3600
+CONTACT_MAX_PER_IP = 5
+CONTACT_MAX_TOTAL = 40
+_contact_lock = threading.Lock()
+_contact_log = deque()  # (time, ip) of the messages accepted in the last window
+
+
+def allow_contact(ip: str) -> bool:
+    now = time.monotonic()
+    with _contact_lock:
+        while _contact_log and now - _contact_log[0][0] > CONTACT_WINDOW_SECONDS:
+            _contact_log.popleft()
+        from_ip = sum(1 for _, sender in _contact_log if sender == ip)
+        if from_ip >= CONTACT_MAX_PER_IP or len(_contact_log) >= CONTACT_MAX_TOTAL:
+            return False
+        _contact_log.append((now, ip))
+        return True
 
 
 def send_contact_email(payload: ContactMessage):
@@ -87,11 +174,10 @@ def send_contact_email(payload: ContactMessage):
 
     email_message = EmailMessage()
     email_message["Subject"] = f"[منصة تدبر] {message_type_label}"
-    if payload.name.strip():
-        email_message["From"] = f"{payload.name.strip()} <{payload.email.strip() or smtp_from_email}>"
-    else:
-        email_message["From"] = payload.email.strip() or smtp_from_email
-        
+    # Sent from our own address: mail claiming to come from the visitor's domain is
+    # treated as forged. Replies still go to the visitor.
+    sender_name = " ".join(payload.name.split()) or "زائر منصة تدبر"
+    email_message["From"] = formataddr((sender_name, smtp_from_email))
     email_message["To"] = contact_email_to
     if payload.email.strip():
         email_message["Reply-To"] = payload.email.strip()
@@ -114,7 +200,7 @@ def root():
 
 
 @app.post("/contact")
-def submit_contact_message(payload: ContactMessage):
+def submit_contact_message(payload: ContactMessage, request: Request):
     if not payload.message or not payload.message.strip():
         raise HTTPException(status_code=400, detail="الرسالة مطلوبة")
     
@@ -126,73 +212,84 @@ def submit_contact_message(payload: ContactMessage):
     if not re.match(email_regex, payload.email.strip()):
         raise HTTPException(status_code=400, detail="يرجى إدخال بريد إلكتروني صحيح")
 
+    # Behind the host's proxy the visitor's address is in X-Forwarded-For
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if not allow_contact(forwarded or (request.client.host if request.client else "")):
+        raise HTTPException(status_code=429, detail="أرسلت رسائل كثيرة. يرجى المحاولة بعد ساعة.")
+
     try:
         send_contact_email(payload)
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        print(f"Contact form unavailable: {exc}")
+        raise HTTPException(status_code=503, detail="خدمة المراسلة غير متاحة حالياً") from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail="Failed to send message") from exc
+        print(f"Contact message failed: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=500, detail="تعذر إرسال الرسالة حالياً") from exc
 
     return {"success": True, "message": "Contact message sent successfully"}
 
 
 @app.get("/surahs/map")
 def get_surahs_map():
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    cur.execute("SELECT surah_number, name_ar FROM surahs ORDER BY surah_number")
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        cur.execute("SELECT surah_number, name_ar FROM surahs ORDER BY surah_number")
+        rows = cur.fetchall()
     return {str(r[0]): r[1] for r in rows}
+
+
+def split_theme(theme, other_names):
+    """Return (theme, other_names) without the import mix-up.
+
+    The surahs were imported with their theme stored as "other names", and some
+    themes with the surah's number, name and English text in front.
+    """
+    theme, other_names = theme or "", other_names or ""
+    if other_names and other_names.strip("' ") in theme:
+        return other_names.strip("' "), ""
+    return theme, other_names
 
 
 @app.get("/surahs")
 def get_all_surahs():
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT s.surah_number, s.name_ar, s.revelation_type, s.verses_count,
-               st.surah_name_en, st.main_theme_ar, st.main_theme_en,
-               s.other_names_ar, s.naming_reason_ar
-        FROM surahs s
-        LEFT JOIN surah_topics st ON st.surah_number = s.surah_number
-        ORDER BY s.surah_number
-    """)
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        cur.execute("""
+            SELECT s.surah_number, s.name_ar, s.revelation_type, s.verses_count,
+                   st.surah_name_en, st.main_theme_ar, st.main_theme_en,
+                   s.other_names_ar, s.naming_reason_ar
+            FROM surahs s
+            LEFT JOIN surah_topics st ON st.surah_number = s.surah_number
+            ORDER BY s.surah_number
+        """)
+        rows = cur.fetchall()
     
-    return [
-        {
+    surahs = []
+    for r in rows:
+        theme_ar, other_names = split_theme(r[5], r[7])
+        surahs.append({
             "id": r[0],
             "name_ar": r[1],
             "revelation_type": r[2],
             "verses": r[3],
             "name_en": r[4] or f"Surah {r[0]}",
-            "theme_ar": r[5] or "",
+            "theme_ar": theme_ar,
             "theme_en": r[6] or "",
-            "other_names": r[7] or "",
+            "other_names": other_names,
             "naming_reason": r[8] or ""
-        }
-        for r in rows
-    ]
+        })
+    return surahs
 
 
 @app.get("/surahs/{surah_number}/topics")
 def get_surah_topics(surah_number: int):
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT ss.id, ss.subtopic_order, ss.subtopic_title_ar, ss.subtopic_title_en, ss.verses_raw
-        FROM surah_topics st
-        JOIN surah_subtopics ss ON st.id = ss.surah_topic_id
-        WHERE st.surah_number = %s
-        ORDER BY ss.subtopic_order
-    """, (surah_number,))
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        cur.execute("""
+            SELECT ss.id, ss.subtopic_order, ss.subtopic_title_ar, ss.subtopic_title_en, ss.verses_raw
+            FROM surah_topics st
+            JOIN surah_subtopics ss ON st.id = ss.surah_topic_id
+            WHERE st.surah_number = %s
+            ORDER BY ss.subtopic_order
+        """, (surah_number,))
+        rows = cur.fetchall()
     
     return {
         "surah_number": surah_number,
@@ -215,32 +312,21 @@ def get_verses_by_keys_simple(keys: str = Query(..., description="Comma-separate
     if not key_list:
         return {"verses": []}
 
-    conn = get_pg_conn()
-    cur = conn.cursor()
-
-    results = []
-    for key in key_list:
+    with pg_cursor() as cur:
         cur.execute("""
             SELECT v.ayah_key, v.text_uthmani, s.name_ar AS surah_name
             FROM verses v
             JOIN surahs s ON s.id = v.surah_id
-            WHERE v.ayah_key = %s
-        """, (key,))
-        row = cur.fetchone()
-        if row:
-            results.append({
-                "ayah_key": row[0],
-                "text_uthmani": row[1],
-                "surah_name": row[2]
-            })
+            WHERE v.ayah_key = ANY(%s)
+        """, (key_list,))
+        found = {r[0]: {"ayah_key": r[0], "text_uthmani": r[1], "surah_name": r[2]} for r in cur.fetchall()}
 
-    cur.close()
-    conn.close()
-    return {"verses": results}
+    # Keep the order the keys were asked for
+    return {"verses": [found[k] for k in key_list if k in found]}
 
 
 @app.get("/entities")
-def list_entities(limit: int = 100, skip: int = 0):
+def list_entities(limit: int = Query(100, ge=1, le=1000), skip: int = Query(0, ge=0)):
     query = """
     MATCH (e:Entity)
     RETURN e.entity_id AS entity_id,
@@ -252,11 +338,9 @@ def list_entities(limit: int = 100, skip: int = 0):
     SKIP $skip
     LIMIT $limit
     """
-    if not driver:
-        return {"count": 0, "items": [], "error": "Database connection not available"}
-    with driver.session() as session:
-        records = session.run(query, skip=skip, limit=limit)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query, skip=skip, limit=limit)
+    if data is None:
+        data = get_store().list_entities(skip, limit)
     return {"count": len(data), "items": data}
 
 
@@ -274,11 +358,9 @@ def search_entities(q: str):
            e.entity_type AS entity_type
     LIMIT 50
     """
-    if not driver:
-        return {"query": q, "items": [], "error": "Database connection not available"}
-    with driver.session() as session:
-        records = session.run(query, q=q)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query, q=q)
+    if data is None:
+        data = get_store().search(q)
     return {"query": q, "items": data}
 
 
@@ -292,13 +374,11 @@ def get_entity_details(slug: str):
            e.name_en AS name_en,
            e.entity_type AS entity_type
     """
-    if not driver:
-        return {"found": False, "slug": slug, "error": "Database connection not available"}
-    with driver.session() as session:
-        record = session.run(query, slug=slug).single()
-        if not record:
-            return {"found": False, "slug": slug}
-    return {"found": True, "entity": record.data()}
+    rows = neo4j_rows(query, slug=slug)
+    entity = get_store().entity(slug) if rows is None else (rows[0] if rows else None)
+    if not entity:
+        return {"found": False, "slug": slug}
+    return {"found": True, "entity": entity}
 
 
 @app.get("/entities/{slug}/verses")
@@ -313,9 +393,9 @@ def get_entity_verses(slug: str):
     ORDER BY v.verse_id
     LIMIT 300
     """
-    with driver.session() as session:
-        records = session.run(query, slug=slug)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query, slug=slug)
+    if data is None:
+        data = get_store().entity_verses(slug, limit=300)
     return {"slug": slug, "count": len(data), "verses": data}
 
 
@@ -336,11 +416,9 @@ def get_all_graph_relations():
         r.evidence_notes AS evidence_notes
     LIMIT 2000
     """
-    if not driver:
-        return {"relations": [], "error": "Database connection not available"}
-    with driver.session() as session:
-        records = session.run(query)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query)
+    if data is None:
+        data = get_store().relations()
     return {"relations": data}
 
 
@@ -371,34 +449,31 @@ def get_entity_neighbors(slug: str):
         r.evidence_notes AS evidence_notes
     LIMIT 200
     """
-    with driver.session() as session:
-        records = session.run(query, slug=slug)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query, slug=slug)
+    if data is None:
+        data = get_store().relations(slug)
     return {"slug": slug, "relations": data}
 
 
 @app.get("/graph/shortest-path")
 def get_shortest_path(from_slug: str = Query(...), to_slug: str = Query(...)):
-    # FIX: removed :RELATED_TO - now matches all relationship types
     query = """
     MATCH (a:Entity {slug:$from_slug}), (b:Entity {slug:$to_slug})
     MATCH p = shortestPath((a)-[*]-(b))
-    RETURN p
+    RETURN [n IN nodes(p) | n {.entity_id, .slug, .name_ar, .name_en, .entity_type}] AS nodes,
+           [r IN relationships(p) | {type: type(r), relation_type: r.relation_type}] AS relationships
     """
-    if not driver:
-        return {"from": from_slug, "to": to_slug, "path_found": False, "nodes": [], "relationships": [], "error": "Database connection not available"}
-    with driver.session() as session:
-        record = session.run(query, from_slug=from_slug, to_slug=to_slug).single()
-        if not record:
-            return {"from": from_slug, "to": to_slug, "path_found": False, "nodes": [], "relationships": []}
+    # Cypher's shortestPath() raises when both ends are the same node
+    rows = neo4j_rows(query, from_slug=from_slug, to_slug=to_slug) if from_slug != to_slug else None
+    if rows is None:
+        path = get_store().shortest_path(from_slug, to_slug)
+        rows = [{
+            "nodes": path[0],
+            "relationships": [{"type": e["relation_type"], "relation_type": e["relation_type"]} for e in path[1]],
+        }] if path else []
 
-        path = record["p"]
-        nodes = [{"entity_id": n.get("entity_id"), "slug": n.get("slug"),
-                  "name_ar": n.get("name_ar"), "name_en": n.get("name_en"),
-                  "entity_type": n.get("entity_type")} for n in path.nodes]
-        relationships = [{"type": rel.type, "relation_type": rel.get("relation_type")} for rel in path.relationships]
-
-    return {"from": from_slug, "to": to_slug, "path_found": True, "nodes": nodes, "relationships": relationships}
+    result = rows[0] if rows else {"nodes": [], "relationships": []}
+    return {"from": from_slug, "to": to_slug, "path_found": bool(rows), **result}
 
 
 @app.get("/graph/entity-verses/{slug}")
@@ -413,80 +488,67 @@ def get_entity_verses_by_slug(slug: str):
     ORDER BY v.verse_id
     LIMIT 200
     """
-    with driver.session() as session:
-        records = session.run(query, slug=slug)
-        data = [record.data() for record in records]
+    data = neo4j_rows(query, slug=slug)
+    if data is None:
+        data = get_store().entity_verses(slug, limit=200)
     return {"slug": slug, "verses": data}
 
 
 @app.get("/graph")
 def get_graph_data():
-    try:
-        # Matches all relationship types between entities
-        query = """
-        MATCH (s:Entity)-[r]->(t:Entity)
-        RETURN 
-            s.slug AS s_slug, s.name_ar AS s_name, s.name_en AS s_name_en, s.entity_type AS s_type,
-            t.slug AS t_slug, t.name_ar AS t_name, t.name_en AS t_name_en, t.entity_type AS t_type,
-            r.source_basis AS label,
-            type(r) AS relation_type,
-            r.evidence_notes AS evidence_notes
-        LIMIT 2000
-        """
-        if not driver:
-            return {"nodes": [], "links": [], "error": "Database connection not available"}
-        with driver.session() as session:
-            records = session.run(query)
-            nodes = {}
-            links = []
-            for rec in records:
-                # Safety check for required fields
-                if not rec["s_slug"] or not rec["t_slug"]:
-                    continue
-                    
-                if rec["s_slug"] not in nodes:
-                    nodes[rec["s_slug"]] = {
-                        "id": rec["s_slug"], "label": rec["s_name"] or rec["s_slug"],
-                        "name_en": rec["s_name_en"] or "", "type": rec["s_type"] or "default",
-                        "x": None, "y": None
-                    }
-                if rec["t_slug"] not in nodes:
-                    nodes[rec["t_slug"]] = {
-                        "id": rec["t_slug"], "label": rec["t_name"] or rec["t_slug"],
-                        "name_en": rec["t_name_en"] or "", "type": rec["t_type"] or "default",
-                        "x": None, "y": None
-                    }
-                links.append({
-                    "source": rec["s_slug"],
-                    "target": rec["t_slug"],
-                    "label": rec["label"] or rec["relation_type"] or "",
-                    "relation_type": rec["relation_type"],
-                    "evidence_notes": rec["evidence_notes"]
-                })
-        return {"nodes": list(nodes.values()), "links": links}
-    except Exception as e:
-        print(f"Graph Error: {str(e)}")
-        # Fallback to empty graph instead of 500 error
-        return {"nodes": [], "links": [], "error": str(e)}
+    query = """
+    MATCH (s:Entity)-[r]->(t:Entity)
+    RETURN
+        s.slug AS source_slug, s.name_ar AS source_name_ar, s.name_en AS source_name_en, s.entity_type AS source_type,
+        t.slug AS target_slug, t.name_ar AS target_name_ar, t.name_en AS target_name_en, t.entity_type AS target_type,
+        r.source_basis AS relation_label_ar,
+        type(r) AS relation_type,
+        r.evidence_notes AS evidence_notes
+    LIMIT 2000
+    """
+    relations = neo4j_rows(query)
+    if relations is None:
+        relations = get_store().relations()
+
+    nodes = {}
+    links = []
+    for rel in relations:
+        if not rel["source_slug"] or not rel["target_slug"]:
+            continue
+        for end in ("source", "target"):
+            slug = rel[f"{end}_slug"]
+            if slug not in nodes:
+                nodes[slug] = {
+                    "id": slug,
+                    "label": rel[f"{end}_name_ar"] or slug,
+                    "name_en": rel[f"{end}_name_en"] or "",
+                    "type": rel[f"{end}_type"] or "default",
+                    "x": None, "y": None,
+                }
+        links.append({
+            "source": rel["source_slug"],
+            "target": rel["target_slug"],
+            "label": rel["relation_label_ar"] or rel["relation_type"] or "",
+            "relation_type": rel["relation_type"],
+            "evidence_notes": rel["evidence_notes"],
+        })
+    return {"nodes": list(nodes.values()), "links": links}
 
 
 @app.get("/topics/entity/{slug}")
 def get_topics_for_entity(slug: str):
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT st.surah_number, st.surah_name_ar, ss.subtopic_order,
-               ss.subtopic_title_ar, se.occurrence_count
-        FROM subtopic_entities se
-        JOIN surah_subtopics ss ON ss.id = se.subtopic_id
-        JOIN surah_topics st ON st.id = ss.surah_topic_id
-        JOIN entities e ON e.id = se.entity_id
-        WHERE e.slug = %s
-        ORDER BY se.occurrence_count DESC, st.surah_number, ss.subtopic_order
-    """, (slug,))
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        cur.execute("""
+            SELECT st.surah_number, st.surah_name_ar, ss.subtopic_order,
+                   ss.subtopic_title_ar, se.occurrence_count
+            FROM subtopic_entities se
+            JOIN surah_subtopics ss ON ss.id = se.subtopic_id
+            JOIN surah_topics st ON st.id = ss.surah_topic_id
+            JOIN entities e ON e.id = se.entity_id
+            WHERE e.slug = %s
+            ORDER BY se.occurrence_count DESC, st.surah_number, ss.subtopic_order
+        """, (slug,))
+        rows = cur.fetchall()
     return {"slug": slug, "items": [
         {"surah_number": r[0], "surah_name_ar": r[1], "subtopic_order": r[2],
          "subtopic_title_ar": r[3], "occurrence_count": r[4]} for r in rows
@@ -495,18 +557,15 @@ def get_topics_for_entity(slug: str):
 
 @app.get("/topics/{subtopic_id}/verses")
 def get_subtopic_verses(subtopic_id: int):
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT v.ayah_key, v.text_uthmani, v.text_simple
-        FROM surah_subtopic_verses ssv
-        JOIN verses v ON v.id = ssv.verse_id
-        WHERE ssv.subtopic_id = %s
-        ORDER BY v.surah_id, v.ayah_number
-    """, (subtopic_id,))
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        cur.execute("""
+            SELECT v.ayah_key, v.text_uthmani, v.text_simple
+            FROM surah_subtopic_verses ssv
+            JOIN verses v ON v.id = ssv.verse_id
+            WHERE ssv.subtopic_id = %s
+            ORDER BY v.surah_id, v.ayah_number
+        """, (subtopic_id,))
+        rows = cur.fetchall()
     return {"subtopic_id": subtopic_id, "verses": [
         {"ayah_key": r[0], "text_uthmani": r[1], "text_simple": r[2]} for r in rows
     ]}
@@ -518,22 +577,16 @@ def get_verses_by_keys_full(keys: str = Query(...)):
     if not key_list:
         return {"verses": []}
 
-    conn = get_pg_conn()
-    cur = conn.cursor()
-    placeholders = ",".join(["%s"] * len(key_list))
-    cur.execute(f"""
-        SELECT v.ayah_key, v.text_uthmani, v.text_simple, s.name_ar AS surah_name
-        FROM verses v
-        JOIN surahs s ON s.surah_number = v.surah_id
-        WHERE v.ayah_key IN ({placeholders})
-        ORDER BY v.surah_id, v.ayah_number
-    """, key_list)
-    rows = cur.fetchall()
-    cur.close()
-    conn.close()
+    with pg_cursor() as cur:
+        placeholders = ",".join(["%s"] * len(key_list))
+        cur.execute(f"""
+            SELECT v.ayah_key, v.text_uthmani, v.text_simple, s.name_ar AS surah_name
+            FROM verses v
+            JOIN surahs s ON s.surah_number = v.surah_id
+            WHERE v.ayah_key IN ({placeholders})
+            ORDER BY v.surah_id, v.ayah_number
+        """, key_list)
+        rows = cur.fetchall()
     return {"verses": [
         {"ayah_key": r[0], "text_uthmani": r[1], "text_simple": r[2], "surah_name": r[3]} for r in rows
     ]}
-
-
-

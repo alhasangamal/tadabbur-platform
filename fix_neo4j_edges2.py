@@ -1,9 +1,13 @@
 import csv
+import os
 from neo4j import GraphDatabase
+from dotenv import load_dotenv
+
+load_dotenv("tadabbur-data/.env")
 
 aura = GraphDatabase.driver(
-    "neo4j+ssc://944adc2b.databases.neo4j.io",
-    auth=("944adc2b", "5NDDvrh3QD-1_MrO7fKXmxOvsjkTW_FNKZ9arMZjIXs")
+    os.environ["NEO4J_URI"],
+    auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"])
 )
 
 print("جاري رفع الـ edges...")

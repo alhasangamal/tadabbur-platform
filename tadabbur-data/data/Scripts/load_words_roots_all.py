@@ -2,6 +2,10 @@ import re
 import time
 import requests
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 from bs4 import BeautifulSoup
 from typing import Optional, List, Dict, Tuple
 
@@ -9,7 +13,7 @@ DB_CONFIG = {
     "host": "localhost",
     "dbname": "TadabburData",
     "user": "postgres",
-    "password": "123456",
+    "password": os.environ["PGPASSWORD"],
 }
 
 BASE_WORD_URL = "https://corpus.quran.com/wordbyword.jsp"

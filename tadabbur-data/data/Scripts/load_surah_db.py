@@ -1,11 +1,15 @@
 import json
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 conn = psycopg2.connect(
     host="localhost",
     dbname="TadabburData",
     user="postgres",
-    password="123456"
+    password=os.environ["PGPASSWORD"]
 )
 cur = conn.cursor()
 
@@ -13,17 +17,15 @@ with open("i_quran_surahs_full.json", "r", encoding="utf-8") as f:
     surahs = json.load(f)
 
 for s in surahs:
-    # Use full fields as requested by the user
-    other_names = s.get("summary_ar", "")
     naming_reason = s.get("reason_of_naming", "")
 
     # Update extra details in the main 'surahs' table
     cur.execute("""
         UPDATE surahs 
         SET revelation_type = %s, verses_count = %s,
-            other_names_ar = %s, naming_reason_ar = %s
+            naming_reason_ar = %s
         WHERE surah_number = %s
-    """, (s["revelation_type"], s["verses_count"], other_names, naming_reason, s["surah_number"]))
+    """, (s["revelation_type"], s["verses_count"], naming_reason, s["surah_number"]))
 
     # Insert topics into the 'surah_topics' table
     cur.execute("""

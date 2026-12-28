@@ -4,13 +4,17 @@ from urllib.parse import urljoin
 
 import requests
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 from bs4 import BeautifulSoup
 
 DB_CONFIG = {
     "host": "localhost",
     "dbname": "TadabburData",
     "user": "postgres",
-    "password": "123456",
+    "password": os.environ["PGPASSWORD"],
 }
 
 BASE_URL = "https://corpus.quran.com/"

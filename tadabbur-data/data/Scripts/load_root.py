@@ -2,13 +2,17 @@ import re
 import time
 import requests
 import psycopg2
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 from bs4 import BeautifulSoup
 
 DB_CONFIG = {
     "host": "localhost",
     "dbname": "TadabburData",
     "user": "postgres",
-    "password": "123456",
+    "password": os.environ["PGPASSWORD"],
 }
 
 MORPH_URL = "https://corpus.quran.com/wordmorphology.jsp?location=({location})"
